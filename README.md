@@ -7,7 +7,9 @@ Purify six sectors of a dystopian city, choose your cyberware, and decide how mu
 
 ## Play
 
-No build step. Open `index.html` in a browser.
+**▶ Play in your browser: https://nupar.github.io/neon-breach/**
+
+Or open `index.html` locally (no build step).
 
 | Action | Control |
 | --- | --- |
