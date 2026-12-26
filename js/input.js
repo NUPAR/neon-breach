@@ -1,17 +1,18 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Keyboard + mouse input. `pressed` holds presses since the last game tick so
-// quick taps/clicks are never lost. Mouse position is in logical pixels.
+// quick taps/clicks are never lost. mouse.x/y are logical screen pixels,
+// mouse.wx/wy the point in the world (kept up to date by the game camera).
 // ---------------------------------------------------------------------------
 
 const Input = (() => {
   const down = new Set();
   const pressed = new Set();
-  const mouse = { x: W / 2, y: H / 2, inside: false, moved: false };
+  const mouse = { x: W / 2, y: H / 2, wx: 0, wy: 0, inside: false, moved: false, wheel: 0 };
   let lastAimSource = 'mouse';
   const BLOCK = new Set([
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
-    'ShiftLeft', 'ShiftRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Tab',
+    'ShiftLeft', 'ShiftRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Tab', 'Quote', 'Slash',
   ]);
 
   addEventListener('keydown', (e) => {
@@ -43,6 +44,7 @@ const Input = (() => {
     Sound.init();
   });
   addEventListener('mouseup', (e) => down.delete(`Mouse${e.button}`));
+  addEventListener('wheel', (e) => { mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mouseleave', () => { mouse.inside = false; });
 
@@ -65,7 +67,9 @@ const Input = (() => {
     dashPressed: () => pressed.has('Space') || pressed.has('Mouse2') || pressed.has('ShiftLeft') || pressed.has('ShiftRight'),
     clicked: () => pressed.has('Mouse0'),
     confirm: () => pressed.has('Enter') || pressed.has('NumpadEnter') || pressed.has('Mouse0'),
-    endTick: () => pressed.clear(),
+    // drop buffered input when a menu opens, so a held trigger never clicks it
+    flush: () => pressed.clear(),
+    endTick: () => { pressed.clear(); mouse.wheel = 0; },
   };
 })();
 

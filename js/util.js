@@ -1,18 +1,40 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Shared constants & helpers
+//
+// The screen is 640x360 logical pixels. UI is drawn straight onto the main
+// canvas through an integer transform (crisp text); the world is drawn at 1x
+// into an off-screen buffer the size of VIEW and then blitted (cheap + lets the
+// camera zoom, and lets lighting run on a small buffer).
 // ---------------------------------------------------------------------------
 
-const W = 384;          // logical resolution (16:9, rendered at an integer scale)
-const H = 216;
+const W = 640;
+const H = 360;
+const K = 1.55;               // tuning factor: speeds are written in "design units"
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-// play field between the two vertical HUD panels
-const ARENA = { x0: 48, y0: 14, x1: 336, y1: 208 };
-ARENA.w = ARENA.x1 - ARENA.x0;
-ARENA.h = ARENA.y1 - ARENA.y0;
-ARENA.cx = (ARENA.x0 + ARENA.x1) / 2;
-ARENA.cy = (ARENA.y0 + ARENA.y1) / 2;
+const mctx = canvas.getContext('2d');
+let ctx = mctx;               // current drawing target (main canvas or world buffer)
+
+// the world window between the two side panels, above the radio strip
+const VIEW = { x: 76, y: 16, w: 488, h: 304 };
+VIEW.cx = VIEW.x + VIEW.w / 2;
+VIEW.cy = VIEW.y + VIEW.h / 2;
+
+// walkable bounds of the current map, in world pixels (changes per map)
+const ARENA = { x0: 0, y0: 0, x1: VIEW.w, y1: VIEW.h, w: VIEW.w, h: VIEW.h, cx: 0, cy: 0 };
+function setArena(x0, y0, x1, y1) {
+  Object.assign(ARENA, { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+const worldBuf = makeCanvas(VIEW.w, VIEW.h);
+const wctx = worldBuf.getContext('2d');
+
 const TAU = Math.PI * 2;
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
@@ -154,8 +176,8 @@ function drawTextShadow(ctx, str, x, y, color, s = 1, align = 'left', shadow = '
 }
 
 // ---------------------------------------------------------------------------
-// Localised UI text (Galmuri pixel font, supports Hangul). Sizes are in
-// logical pixels; 6 = body text, 12 = headline. The canvas transform scales it.
+// Localised UI text (Galmuri pixel font, supports Hangul). The font is drawn on
+// a 12px grid, so use size 12 for body text and 24 for headlines.
 // ---------------------------------------------------------------------------
 
 const UI_FONT = "'Galmuri11', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
@@ -166,27 +188,44 @@ function setFont(size, bold) {
 }
 
 function uiText(str, x, y, color, o = {}) {
-  const size = o.size || 6;
+  const size = o.size || 12;
   setFont(size, o.bold);
-  ctx.textAlign = o.align || 'left';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
+  // snap to whole pixels: centred text on a half pixel would blur the font
+  if (o.align === 'center') x -= ctx.measureText(str).width / 2;
+  else if (o.align === 'right') x -= ctx.measureText(str).width;
+  x = Math.round(x); y = Math.round(y);
+  const u = size / 12;
   if (o.shadow) {
     ctx.fillStyle = o.shadow;
-    ctx.fillText(str, x + size / 12, y + size / 12);
+    ctx.fillText(str, x + u, y + u);
+    if (o.outline) { ctx.fillText(str, x - u, y); ctx.fillText(str, x, y - u); ctx.fillText(str, x + u, y); ctx.fillText(str, x, y + u); }
   }
   ctx.fillStyle = color;
   ctx.fillText(str, x, y);
 }
 
-function uiWidth(str, size = 6, bold = false) {
-  setFont(size, bold);
-  return ctx.measureText(str).width;
+const measureCache = new Map();
+function uiWidth(str, size = 12, bold = false) {
+  const key = `${size}${bold ? 'b' : ''}|${str}`;
+  let w = measureCache.get(key);
+  if (w === undefined) {
+    setFont(size, bold);
+    w = ctx.measureText(str).width;
+    if (measureCache.size > 6000) measureCache.clear();
+    measureCache.set(key, w);
+  }
+  return w;
 }
 
 // word-wrap (falls back to per-character breaks for long words / Hangul runs)
-function wrapText(str, maxW, size = 6, bold = false) {
-  setFont(size, bold);
-  const fits = (s) => ctx.measureText(s).width <= maxW;
+const wrapCache = new Map();
+function wrapText(str, maxW, size = 12, bold = false) {
+  const key = `${size}${bold ? 'b' : ''}|${maxW}|${str}`;
+  const hit = wrapCache.get(key);
+  if (hit) return hit;
+  const fits = (s) => uiWidth(s, size, bold) <= maxW;
   const lines = [];
   for (const para of String(str).split('\n')) {
     let line = '';
@@ -203,14 +242,25 @@ function wrapText(str, maxW, size = 6, bold = false) {
     }
     lines.push(line);
   }
+  if (wrapCache.size > 800) wrapCache.clear();
+  wrapCache.set(key, lines);
   return lines;
 }
+function clearTextCaches() { measureCache.clear(); wrapCache.clear(); }
 
+// `chars` reveals the text typewriter-style without re-wrapping it on every
+// letter (words never jump to the next line half-way through).
 function uiParagraph(str, x, y, maxW, color, o = {}) {
-  const size = o.size || 6;
-  const lh = o.lineHeight || size + 2;
+  const size = o.size || 12;
+  const lh = o.lineHeight || size + 4;
   let lines = wrapText(str, maxW, size, o.bold);
   if (o.maxLines && lines.length > o.maxLines) lines = lines.slice(0, o.maxLines);
-  lines.forEach((ln, i) => uiText(ln, x, y + i * lh, color, o));
+  let left = o.chars === undefined ? Infinity : Math.floor(o.chars);
+  lines.forEach((ln, i) => {
+    if (left <= 0) return;
+    const lx = o.align === 'center' ? x - uiWidth(ln, size, o.bold) / 2 : x;
+    uiText(left >= ln.length ? ln : ln.slice(0, left), lx, y + i * lh, color, { ...o, align: 'left' });
+    left -= ln.length + 1;
+  });
   return lines.length * lh;
 }

@@ -61,7 +61,7 @@ const IMPLANTS = [
     apply: (s, n) => { s.pierce += n; s.bulletSpeed *= 1 + 0.15 * n; } },
   { id: 'arm_bounce', slot: 'arm', tags: ['ballistic'], rarity: 'rare', load: 10, max: 2,
     name: { en: 'Ricochet Chip', ko: '도탄 칩' },
-    desc: { en: 'Bullets bounce off walls once more.', ko: '탄환이 벽에서 한 번 더 튕깁니다.' },
+    desc: { en: 'Bullets bounce off walls and cover once more.', ko: '탄환이 벽과 엄폐물에서 한 번 더 튕깁니다.' },
     apply: (s, n) => { s.bounce += n; } },
   // --- legs ---
   { id: 'leg_speed', slot: 'leg', tags: ['mobility'], rarity: 'common', load: 5, max: 3,
@@ -76,6 +76,10 @@ const IMPLANTS = [
     name: { en: 'Arc Treads', ko: '아크 트레드' },
     desc: { en: 'Dashing leaves lightning that shocks enemies.', ko: '대시 경로에 적을 감전시키는 번개를 남깁니다.' },
     apply: (s, n) => { s.arc += 3 * n; } },
+  { id: 'arm_heavy', slot: 'arm', tags: ['ballistic'], rarity: 'common', load: 9, max: 3,
+    name: { en: 'Heavy Mounts', ko: '중화기 거치대' },
+    desc: { en: '+25% damage with scatter, rail and smart weapons.', ko: '산탄, 레일, 스마트 무기의 피해 +25%' },
+    apply: (s, n) => { s.heavy *= 1 + 0.25 * n; } },
   // --- nervous system ---
   { id: 'ner_reflex', slot: 'nerve', tags: ['mobility'], rarity: 'common', load: 8, max: 2,
     name: { en: 'Synaptic Accelerator', ko: '시냅스 가속기' },
@@ -102,7 +106,23 @@ const IMPLANTS = [
     name: { en: 'Kinetic Barrier', ko: '키네틱 방벽' },
     desc: { en: 'A barrier blocks one hit. Recharges every 12s.', ko: '방벽이 공격을 1회 막습니다. 12초마다 재충전됩니다.' },
     apply: (s) => { s.shield = 1; } },
+  { id: 'core_cell', slot: 'core', tags: ['electric'], rarity: 'common', load: 7, max: 2,
+    name: { en: 'Fusion Cell', ko: '융합 전지' },
+    desc: { en: '+35 max energy, energy recharges 35% faster.', ko: '최대 에너지 +35, 에너지 충전 속도 +35%' },
+    apply: (s, n) => { s.maxEn += 35 * n; s.enRegen *= 1 + 0.35 * n; } },
   // --- cyberdeck ---
+  { id: 'deck_ram', slot: 'deck', tags: ['net'], rarity: 'common', load: 6, max: 3,
+    name: { en: 'RAM Expansion', ko: '램 확장' },
+    desc: { en: '+2 max RAM, RAM recharges 25% faster.', ko: '최대 램 +2, 램 충전 속도 +25%' },
+    apply: (s, n) => { s.maxRam += 2 * n; s.ramRegen *= 1 + 0.25 * n; } },
+  { id: 'deck_spread', slot: 'deck', tags: ['net'], rarity: 'rare', load: 11, max: 2,
+    name: { en: 'Contagion Protocol', ko: '전염 프로토콜' },
+    desc: { en: 'Quickhacks jump to 1 more enemy near the target.', ko: '해킹이 대상 근처의 적 1명에게 더 옮겨 갑니다.' },
+    apply: (s, n) => { s.hackSpread += n; } },
+  { id: 'ner_hack', slot: 'nerve', tags: ['net'], rarity: 'common', load: 8, max: 2,
+    name: { en: 'Exploit Library', ko: '취약점 라이브러리' },
+    desc: { en: 'Hacked enemies take +25% damage. Hacks last 25% longer.', ko: '해킹된 적이 피해를 25% 더 받고, 해킹이 25% 더 오래갑니다.' },
+    apply: (s, n) => { s.hackVuln += 0.25 * n; s.hackTime *= 1 + 0.25 * n; } },
   { id: 'deck_drone', slot: 'deck', tags: ['net'], rarity: 'rare', load: 14, max: 2,
     name: { en: 'Combat Drone', ko: '전투 드론' },
     desc: { en: 'A drone orbits you and fires at enemies.', ko: '드론이 주위를 돌며 적을 자동으로 공격합니다.' },
@@ -173,10 +193,11 @@ function baseStats() {
   return {
     dmg: 1, fireInterval: 0.16, bulletSpeed: 240, shots: 1, spread: 0.14,
     pierce: 0, bounce: 0, crit: 0.05, critMult: 2, homing: 0,
-    speed: 88, dashCharges: 1, dashCd: 0.75, dashTime: 0.16,
-    maxHp: 5, magnet: 26, shardMult: 1,
+    speed: 90, dashCharges: 1, dashCd: 0.75, dashTime: 0.16,
+    maxHp: 5, magnet: 44, shardMult: 1,
     arc: 0, chain: 0, chainTargets: 2, elecMult: 1, emp: 0, shield: 0,
     drones: 0, droneBomb: 0, bomb: 0, bombChain: 0, killBlast: 0,
+    heavy: 1, maxEn: 100, enRegen: 7, maxRam: 8, ramRegen: 0.3, hackSpread: 0, hackVuln: 0.25, hackTime: 1,
     slowDash: 0, dashHit: 0, critBlast: 0,
     zeroDay: false, secondHeart: false, mirror: false, dawn: false, limiter: false,
     synergies: [],
@@ -196,6 +217,7 @@ function computeStats(implants) {
   for (const [id, n] of Object.entries(implants)) IMPLANT_BY_ID[id].apply(s, n);
   s.synergies = SYNERGIES.filter((sy) => tagCount(implants, sy.tag) >= SYNERGY_NEED).map((sy) => sy.id);
   for (const id of s.synergies) SYNERGY_BY_ID[id].apply(s);
+  s.maxHp = Math.max(2, s.maxHp + diff().extraHp);
   s.crit = Math.min(s.crit, 0.9);
   s.fireInterval = Math.max(0.045, s.fireInterval);
   return s;

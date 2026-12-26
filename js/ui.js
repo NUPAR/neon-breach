@@ -1,67 +1,71 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// UI modules: comms, crosshair, Black Market Clinic, ICE Breach, title menu,
-// archive (records + data logs), pause build view, backdrops.
+// Shared widgets, radio (Comms), crosshair, Doc's field clinic, firewall hack.
+// Everything here is drawn on the main canvas in 640x360 logical pixels.
 // ---------------------------------------------------------------------------
 
-function dim(alpha, color = '#05030c') {
-  ctx.globalAlpha = alpha;
-  pxRect(ctx, 0, 0, W, H, color);
-  ctx.globalAlpha = 1;
-}
+const INK = '#05030c', TXT = '#e8e6ff', MUTED = '#9aa0c0', FAINT = '#5f668c';
+
+function dim(alpha, color = INK, x = 0, y = 0, w = W, h = H) { ctx.globalAlpha = alpha; pxRect(ctx, x, y, w, h, color); ctx.globalAlpha = 1; }
 
 function frameRect(x, y, w, h, border, fill) {
   if (fill) pxRect(ctx, x, y, w, h, fill);
-  pxRect(ctx, x, y, w, 1, border);
-  pxRect(ctx, x, y + h - 1, w, 1, border);
-  pxRect(ctx, x, y, 1, h, border);
-  pxRect(ctx, x + w - 1, y, 1, h, border);
+  pxRect(ctx, x, y, w, 1, border); pxRect(ctx, x, y + h - 1, w, 1, border);
+  pxRect(ctx, x, y, 1, h, border); pxRect(ctx, x + w - 1, y, 1, h, border);
 }
 
 // cut-corner cyber panel
-function cyberPanel(x, y, w, h, border, fill = '#07040f') {
-  pxRect(ctx, x + 3, y, w - 3, h, fill);
-  pxRect(ctx, x, y + 3, 3, h - 3, fill);
-  pxRect(ctx, x + 3, y, w - 3, 1, border);
-  pxRect(ctx, x, y + h - 1, w, 1, border);
-  pxRect(ctx, x, y + 3, 1, h - 3, border);
-  pxRect(ctx, x + w - 1, y, 1, h, border);
-  pxLine(ctx, x, y + 3, x + 3, y, border);
+function cyberPanel(x, y, w, h, border, fill = '#07040f', cut = 6) {
+  x = Math.round(x); y = Math.round(y);
+  for (let i = 0; i < cut; i++) { pxRect(ctx, x + cut - i, y + i, w - cut + i, 1, fill); pxRect(ctx, x, y + h - 1 - i, w - cut + i, 1, fill); }
+  pxRect(ctx, x, y + cut, w, h - cut * 2, fill);
+  pxRect(ctx, x + cut, y, w - cut, 1, border); pxRect(ctx, x, y + h - 1, w - cut, 1, border);
+  pxRect(ctx, x, y + cut, 1, h - cut, border); pxRect(ctx, x + w - 1, y, 1, h - cut, border);
+  for (let i = 0; i < cut; i++) { pxRect(ctx, x + i, y + cut - i, 1, 1, border); pxRect(ctx, x + w - 1 - i, y + h - cut + i - 1, 1, 1, border); }
 }
 
-function drawPortrait(key, x, y, time, scale = 1) {
-  const sp = SPEAKERS[key];
-  const s = 16 * scale;
-  frameRect(x, y, s, s, sp.color, '#0b0816');
-  const spr = SPR[sp.portrait];
-  ctx.drawImage(spr.img, x + 2 * scale, y + 2 * scale, spr.w * scale, spr.h * scale);
-  const sy = y + 1 + (Math.floor(time * 20) % (s - 2));
-  ctx.globalAlpha = 0.35;
-  pxRect(ctx, x + 1, sy, s - 2, 1, sp.color);
-  ctx.globalAlpha = 1;
+function meter(x, y, w, h, k, color, back = '#1c1233') {
+  pxRect(ctx, x - 1, y - 1, w + 2, h + 2, '#05030c'); pxRect(ctx, x, y, w, h, back);
+  const n = Math.round(w * clamp(k, 0, 1)); if (n > 0) { pxRect(ctx, x, y, n, h, color); if (h > 2) { ctx.globalAlpha = 0.45; pxRect(ctx, x, y, n, 1, '#ffffff'); ctx.globalAlpha = 1; } }
 }
 
-const POINTER = ['k.....', 'kk....', 'kwk...', 'kwwk..', 'kwwwk.', 'kwwwwk', 'kwwkkk', 'kkk...'];
+// clickable text button; returns true when clicked
+function button(b, on = true, hot = null) {
+  const h = on && mouseIn(b.x, b.y, b.w, b.h), sel = hot === null ? h : hot;
+  cyberPanel(b.x, b.y, b.w, b.h, !on ? '#2a2f4a' : sel ? '#ffffff' : b.color || '#29f0ff', sel && on ? '#1c2a4a' : '#0b0816', 4);
+  uiText(b.label, b.x + b.w / 2, b.y + (b.h - 12) / 2 - 1, !on ? '#4a4e6a' : sel ? '#ffffff' : TXT, { align: 'center' });
+}
+const clickedIn = (b) => Input.clicked() && mouseIn(b.x, b.y, b.w, b.h);
+
+function drawPortrait(key, x, y, w, h, time, ex, talking) {
+  const c = SPEAKERS[key].color;
+  pxRect(ctx, x, y, w, h, '#0b0816'); ctx.globalAlpha = 0.16; pxRect(ctx, x, y, w, h, c); ctx.globalAlpha = 1;
+  drawFaceCrop(ctx, key, ex || 'neutral', x + 1, y + 1, w - 2, h - 2, time, talking);
+  ctx.globalAlpha = 0.2; pxRect(ctx, x + 1, y + 1 + (Math.floor(time * 22) % (h - 2)), w - 2, 1, '#ffffff'); ctx.globalAlpha = 1;
+  frameRect(x, y, w, h, c);
+}
+
+const POINTER = ['k.........', 'kk........', 'kwk.......', 'kwwk......', 'kwwwk.....', 'kwwwwk....', 'kwwwwwk...', 'kwwwwwwk..', 'kwwwwwwwk.', 'kwwwwwkkkk', 'kwwkwwk...', 'kwk.kwwk..', 'kk..kwwk..', '.....kk...'];
 function drawPointer() {
   const m = Input.mouse;
   if (!m.inside) return;
-  const x = Math.round(m.x), y = Math.round(m.y);
-  POINTER.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) {
-      if (row[i] !== '.') pxRect(ctx, x + i, y + j, 1, 1, row[i] === 'k' ? '#05030c' : '#ffffff');
-    }
-  });
+  ctx.drawImage(once('pointer', () => { const c = makeCanvas(10, 14), g = c.getContext('2d'); POINTER.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { g.fillStyle = r[i] === 'k' ? INK : '#ffffff'; g.fillRect(i, j, 1, 1); } }); return c; }), Math.round(m.x), Math.round(m.y));
 }
 
+const loadColor = (l) => (l >= 100 ? '#ff2a8a' : l >= 80 ? '#ff3344' : l >= 60 ? '#ff8a1f' : l >= 40 ? '#ffe14d' : '#39ff88');
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+function shardIcon(x, y) { for (let i = -3; i <= 3; i++) { const w = 3 - Math.abs(i); pxRect(ctx, x - w, y + i, w * 2 + 1, 1, i < 0 ? '#d8ffff' : '#29f0ff'); } }
+function shardLabel(n, x, y, color = '#a8fbff', bold = false) { shardIcon(x + 3, y + 6); uiText(String(n), x + 11, y, color, { bold }); return 11 + uiWidth(String(n), 12, bold); }
+
 // ---------------------------------------------------------------------------
-// Comms: radio messages with portrait + typewriter text (inside the arena)
+// Comms: the radio strip under the play field. It never covers the action.
 // ---------------------------------------------------------------------------
 const Comms = {
-  queue: [],
-  cur: null,
+  queue: [], cur: null, gap: 0,
   clear() { this.queue = []; this.cur = null; this.gap = 0; },
   say(key) { const lines = DIALOG[key]; if (lines) this.queue.push(...lines); },
-  gap: 0,
+  get idle() { return !this.cur && !this.queue.length; },
   update(dt) {
     if (this.gap > 0) { this.gap -= dt; return; }
     if (!this.cur && this.queue.length) this.cur = { line: this.queue.shift(), shown: 0, hold: 0 };
@@ -70,111 +74,93 @@ const Comms = {
     const len = L(c.line).length;
     if (c.shown < len) {
       const before = Math.floor(c.shown);
-      c.shown = Math.min(len, c.shown + dt * 28);
+      c.shown = Math.min(len, c.shown + dt * 34);
       if (Math.floor(c.shown) !== before && before % 3 === 0) Sound.sfx('type');
-    } else {
-      // stays on screen long enough to read while dodging bullets
-      c.hold += dt;
-      if (c.hold > 3.2 + len * 0.065) { this.cur = null; this.gap = 0.6; }
-    }
+    } else if ((c.hold += dt) > (this.queue.length ? 2.2 : 3.2) + len * 0.05) { this.cur = null; this.gap = 0.4; }
   },
-  draw(time) {
-    const c = this.cur;
-    if (!c) return;
-    const sp = SPEAKERS[c.line.who];
-    const x = ARENA.x0 + 4, y = ARENA.y1 - 40, w = 236, h = 36;
-    ctx.globalAlpha = 0.84;
-    pxRect(ctx, x, y, w, h, '#05030c');
-    ctx.globalAlpha = 1;
-    pxRect(ctx, x, y, w, 1, sp.color);
-    pxRect(ctx, x, y, 1, h, sp.color);
-    pxRect(ctx, x + w - 30, y + h - 1, 30, 1, sp.color);
-    drawPortrait(c.line.who, x + 3, y + 4, time);
-    uiText(L(sp.name), x + 23, y + 3, sp.color, { size: 6, bold: true });
-    drawText(ctx, Math.floor(time * 2) % 2 ? 'RX' : '', x + w - 10, y + 3, sp.color);
-    const text = L(c.line).slice(0, Math.floor(c.shown));
-    uiParagraph(text, x + 23, y + 11, w - 28, '#e8e6ff', { size: 6, lineHeight: 7.5, maxLines: 3 });
+  // the strip: x 0..640, y 320..360
+  draw(game, time) {
+    const x0 = VIEW.x, y0 = VIEW.y + VIEW.h, w = VIEW.w, h = H - y0, c = this.cur;
+    pxRect(ctx, x0, y0, w, h, '#07040f'); pxRect(ctx, x0, y0, w, 1, c ? SPEAKERS[c.line.who].color : '#3a2f5c');
+    if (!c) return this.idleStrip(game, time, x0, y0, w, h);
+    const sp = SPEAKERS[c.line.who], talking = c.shown < L(c.line).length;
+    drawPortrait(c.line.who, x0 + 4, y0 + 3, 40, 35, time, c.line.ex, talking);
+    const tx = x0 + 52, name = L(sp.name);
+    uiText(name, tx, y0 + 2, sp.color, { bold: true });
+    for (let i = 0; i < 5; i++) pxRect(ctx, x0 + w - 24 + i * 4, y0 + 11 - (talking ? 1 + Math.floor(Math.abs(Math.sin(time * 13 + i * 1.9)) * 6) : 1), 2, talking ? 1 + Math.floor(Math.abs(Math.sin(time * 13 + i * 1.9)) * 6) : 1, sp.color);
+    const text = L(c.line), lines = wrapText(text, w - 60, 12);
+    // up to two lines are visible; longer messages scroll with the voice
+    let n = 0, row = 0; for (; row < lines.length; row++) { n += lines[row].length + 1; if (c.shown < n) break; }
+    const top = clamp(row - 1, 0, Math.max(0, lines.length - 2)); let used = 0; for (let i = 0; i < top; i++) used += lines[i].length + 1;
+    for (let i = top; i < Math.min(lines.length, top + 2); i++) { const left = Math.floor(c.shown) - used; if (left > 0) uiText(lines[i].slice(0, left), tx, y0 + 15 + (i - top) * 13, TXT); used += lines[i].length + 1; }
+  },
+  idleStrip(game, time, x0, y0, w, h) {
+    const o = game.objectiveInfo ? game.objectiveInfo() : null;
+    if (!o) return;
+    const c = o.color || '#29f0ff';
+    pxRect(ctx, x0 + 8, y0 + 8, 3, 24, c);
+    uiText(T('obj'), x0 + 18, y0 + 5, c, { bold: true });
+    uiText(o.title, x0 + 18, y0 + 20, '#ffffff');
+    if (o.status) uiText(o.status, x0 + w - 12, y0 + 5, o.warn && Math.floor(time * 5) % 2 ? '#ff8a8a' : TXT, { align: 'right' });
+    if (o.progress !== null && o.progress !== undefined) meter(x0 + w - 152, y0 + 24, 140, 5, o.progress, c);
   },
 };
 
 // ---------------------------------------------------------------------------
-// Hacking crosshair (locks on over enemies, jitters with high system load)
+// Crosshair: shows the hack target, cooldown and jitters with a high load
 // ---------------------------------------------------------------------------
 function drawCrosshair(game, time) {
   const m = Input.mouse;
   if (!m.inside || !Input.usingMouse()) return;
-  const load = game.run.load;
-  const j = load > 60 ? (load - 60) / 20 : 0;
-  const x = Math.round(m.x + (j ? rand(-j, j) : 0));
-  const y = Math.round(m.y + (j ? rand(-j, j) : 0));
-  const target = game.enemyAt(m.x, m.y);
-  const s = target ? 3 + (Math.floor(time * 10) % 2) : 5;
-  const col = target ? '#ff2a8a' : game.overloadT > 0 ? '#ff3344' : '#29f0ff';
-  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const cx = x + dx * s, cy = y + dy * s;
-    pxRect(ctx, dx < 0 ? cx : cx - 1, cy, 2, 1, col);
-    pxRect(ctx, cx, dy < 0 ? cy : cy - 1, 1, 2, col);
+  const load = game.run.load, j = load > 60 ? (load - 60) / 16 : 0, p = game.player, w = WEAPONS[p.weapon];
+  const x = Math.round(m.x + (j ? rand(-j, j) : 0)), y = Math.round(m.y + (j ? rand(-j, j) : 0));
+  const t = game.enemyAt(m.wx, m.wy), s = (t ? 7 : 9) + Math.round(p.recoil * 4), c = t ? '#ff2a8a' : game.overloadT > 0 ? '#ff3344' : w.color;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = x + dx * s, b = y + dy * s; pxRect(ctx, a - (dx ? 3 : 1), b - (dy ? 3 : 1), dx ? 7 : 3, dy ? 7 : 3, INK); pxRect(ctx, a - (dx ? 2 : 0), b - (dy ? 2 : 0), dx ? 5 : 1, dy ? 5 : 1, c); }
+  pxRect(ctx, x - 1, y - 1, 3, 3, INK); pxRect(ctx, x, y, 1, 1, '#ffffff');
+  if (w.en) { const k = clamp(p.en / game.stats.maxEn, 0, 1); pxRect(ctx, x - 11, y + 15, 22, 3, INK); pxRect(ctx, x - 10, y + 16, Math.round(20 * k), 1, p.en < w.en ? '#ff3344' : w.color); }
+  if (t) {
+    const n = 28; pxRect(ctx, x - n / 2 - 1, y - 21, n + 2, 4, INK); pxRect(ctx, x - n / 2, y - 20, Math.max(1, Math.round(n * Math.max(0, t.hp) / t.maxHp)), 2, '#ff2a8a');
+    if (t.affix) uiText(T(`affix_${t.affix}`), x + 12, y - 16, AFFIX_COLOR[t.affix], { bold: true, shadow: '#000' });
   }
-  pxRect(ctx, x, y, 1, 1, '#ffffff');
-  if (target) {
-    const w = 16;
-    pxRect(ctx, x - w / 2, y + 7, w, 2, '#05030c');
-    pxRect(ctx, x - w / 2, y + 7, Math.max(1, Math.round(w * Math.max(0, target.hp) / target.maxHp)), 2, '#ff2a8a');
-    const label = target.affix ? T(`affix_${target.affix}`) : target.elite ? 'ELITE' : 'LOCK';
-    if (target.affix) uiText(label, x + 8, y - 10, AFFIX_COLOR[target.affix], { size: 6, bold: true, shadow: '#000' });
-    else drawText(ctx, label, x + 8, y - 8, '#ff2a8a');
-  }
+}
+// brackets around the enemy a quickhack would hit (drawn in the world)
+function drawHackTarget(ctx, e, time) {
+  const r = e.r + 7 + (Math.floor(time * 5) % 2), x = Math.round(e.x), y = Math.round(e.y - e.hover * 0.7 - (e.human ? 5 : 0));
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { pxRect(ctx, x + a * r - (a > 0 ? 4 : 0), y + b * r, 5, 1, '#d1a8ff'); pxRect(ctx, x + a * r, y + b * r - (b > 0 ? 4 : 0), 1, 5, '#d1a8ff'); }
 }
 
 // ---------------------------------------------------------------------------
-// BLACK MARKET CLINIC — choose implants / prototypes
+// BLACK MARKET CLINIC: choose implants / prototypes
 // ---------------------------------------------------------------------------
 const Clinic = {
   open(game, mode, next) {
-    this.mode = mode;
-    this.next = next;
-    this.rerolls = 0;
-    this.msg = null;
-    this.msgT = 0;
-    this.hover = -1;
-    this.t = 0;
-    this.line = pick(DOC_LINES);
-    this.cards = mode === 'legend'
-      ? rollLegendCards(game.run.implants, game.breachScore)
-      : rollImplantCards(game.run.implants, 3);
+    Object.assign(this, { mode, next, rerolls: 0, msg: null, msgT: 0, hover: -1, t: 0, line: pick(DOC_LINES) });
+    this.cards = mode === 'legend' ? rollLegendCards(game.run.implants, game.breachScore) : rollImplantCards(game.run.implants, 3);
+    Input.flush();
   },
   rerollCost() { return 12 + this.rerolls * 12; },
   repairCost(game) { return 30 + (game.run.repairs || 0) * 15; },
-  cardRect(i) {
-    const n = this.cards.length, w = 108, gap = 10;
-    const x0 = Math.round((W - (n * w + (n - 1) * gap)) / 2);
-    return { x: x0 + i * (w + gap), y: 46, w, h: 112 };
-  },
+  cardRect(i) { const n = this.cards.length, w = 176, gap = 14; return { x: Math.round((W - (n * w + (n - 1) * gap)) / 2) + i * (w + gap), y: 78, w, h: 194 }; },
   buttons(game) {
-    const legend = this.mode === 'legend';
-    const rc = this.repairCost(game);
+    const legend = this.mode === 'legend', rc = this.repairCost(game), sh = game.run.shards;
     return [
-      { id: 'reroll', x: 20, y: 172, w: 110, h: 14, label: T('reroll', `◆${this.rerollCost()}`), on: !legend && game.run.shards >= this.rerollCost() },
-      { id: 'repair', x: 137, y: 172, w: 110, h: 14, label: T('repair', `◆${rc}`), on: game.run.shards >= rc && game.player.hp < game.player.maxHp() },
-      { id: 'detox', x: 254, y: 172, w: 110, h: 14, label: T(legend ? 'detox_legend' : 'detox'), on: true },
+      { id: 'reroll', x: 36, y: 292, w: 180, h: 22, label: T('reroll', `◆${this.rerollCost()}`), on: !legend && sh >= this.rerollCost() },
+      { id: 'repair', x: 230, y: 292, w: 180, h: 22, label: T('repair', `◆${rc}`), on: sh >= rc && game.player.hp < game.stats.maxHp },
+      { id: 'detox', x: 424, y: 292, w: 180, h: 22, label: T(legend ? 'detox_legend' : 'detox'), on: true },
     ];
   },
   flash(msg) { this.msg = msg; this.msgT = 1.6; Sound.sfx('deny'); },
   update(dt, game) {
-    this.t += dt;
-    this.msgT -= dt;
+    this.t += dt; this.msgT -= dt;
     let hov = -1;
     this.cards.forEach((_, i) => { const r = this.cardRect(i); if (mouseIn(r.x, r.y, r.w, r.h)) hov = i; });
     if (hov !== this.hover && hov >= 0) Sound.sfx('hover');
     this.hover = hov;
-    if (this.t < 0.45) return;
-    const keyPick = ['Digit1', 'Digit2', 'Digit3'].findIndex((k) => Input.wasPressed(k));
-    if (keyPick >= 0 && keyPick < this.cards.length) return this.choose(keyPick, game);
+    if (this.t < 0.5) return;
+    const k = ['Digit1', 'Digit2', 'Digit3'].findIndex((c) => Input.wasPressed(c));
+    if (k >= 0 && k < this.cards.length) return this.choose(k, game);
     if (Input.clicked() && hov >= 0) return this.choose(hov, game);
-    const btns = this.buttons(game);
-    const clickedBtn = Input.clicked() ? btns.find((b) => mouseIn(b.x, b.y, b.w, b.h)) : null;
-    const act = clickedBtn ? clickedBtn.id
-      : Input.wasPressed('KeyR') ? 'reroll' : Input.wasPressed('KeyH') ? 'repair' : Input.wasPressed('KeyD') ? 'detox' : null;
+    const b = this.buttons(game).find(clickedIn), act = b ? b.id : Input.wasPressed('KeyR') ? 'reroll' : Input.wasPressed('KeyH') ? 'repair' : Input.wasPressed('KeyD') ? 'detox' : null;
     if (act) this.action(act, game);
   },
   action(id, game) {
@@ -183,579 +169,118 @@ const Clinic = {
       if (this.mode === 'legend') return;
       const cost = this.rerollCost();
       if (run.shards < cost) return this.flash(T('no_shards'));
-      run.shards -= cost;
-      this.rerolls++;
+      run.shards -= cost; this.rerolls++; this.t = 0.2;
       this.cards = rollImplantCards(run.implants, 3);
-      Sound.sfx('glitch');
-      game.glitchT = 0.15;
+      Sound.sfx('glitch'); game.glitchT = 0.15;
     } else if (id === 'repair') {
       const cost = this.repairCost(game);
-      if (game.player.hp >= game.player.maxHp()) return this.flash(T('hp_full'));
+      if (game.player.hp >= game.stats.maxHp) return this.flash(T('hp_full'));
       if (run.shards < cost) return this.flash(T('no_shards'));
-      run.shards -= cost;
-      run.repairs = (run.repairs || 0) + 1;
-      game.player.hp++;
+      run.shards -= cost; run.repairs = (run.repairs || 0) + 1; game.player.hp++;
       Sound.sfx('heal');
-    } else if (id === 'detox') {
-      run.load = Math.max(0, run.load - (this.mode === 'legend' ? 10 : 25));
-      Sound.sfx('heal');
-      game.closeClinic();
+    } else {
+      game.relieve(this.mode === 'legend' ? 10 : 25);
+      Sound.sfx('heal'); game.closeClinic();
     }
   },
-  choose(i, game) {
-    game.installCard(this.cards[i]);
-    game.closeClinic();
-  },
+  choose(i, game) { game.installCard(this.cards[i]); game.closeClinic(); },
   draw(game, time) {
-    game.drawWorld();
-    dim(0.88);
-    const legend = this.mode === 'legend';
-    const accent = legend ? '#ffe14d' : '#ff2a8a';
-    for (const x of [6, W - 8]) {
-      pxRect(ctx, x, 24, 2, 140, Math.random() < 0.04 ? '#2a1f3a' : accent);
-      ctx.globalAlpha = 0.15;
-      pxRect(ctx, x - 2, 24, 6, 140, accent);
-      ctx.globalAlpha = 1;
-    }
-    if (Math.random() > 0.03) uiText(T(legend ? 'legend_title' : 'clinic_title'), W / 2, 4, accent, { size: 12, bold: true, align: 'center', shadow: '#3a0f2a' });
+    const legend = this.mode === 'legend', accent = legend ? '#ffe14d' : '#ff2a8a';
+    ctx.drawImage(once('clinicbg', () => { const p = new Px(W, H); vgrad(p, ['#0a1218', '#122028', '#0a0c16'], 0, 0, W, H); for (let x = 0; x < W; x += 24) p.r(x, 0, 1, 280, '#182c34'); for (let y = 0; y < 280; y += 24) p.r(0, y, W, 1, '#182c34'); p.r(0, 280, W, 80, '#0a0a14'); p.r(0, 280, W, 2, '#2a5a60'); for (let i = 0; i < 8; i++) { const x = 20 + i * 82; p.r(x, 0, 2, 20 + (i % 3) * 10, '#1c343c'); p.ell(x + 1, 24 + (i % 3) * 10, 5, 5, '#1c343c'); } return p.c; }), 0, 0);
+    beginGlow(ctx); glow(ctx, 60, 40, legend ? '#ffe14d' : '#39ff88', 160, 0.2); glow(ctx, W - 40, 200, accent, 170, 0.16); endGlow(ctx);
     const who = legend ? 'moth' : 'doc';
-    drawPortrait(who, 20, 22, time);
-    uiText(L(SPEAKERS[who].name), 40, 21, SPEAKERS[who].color, { size: 6, bold: true });
-    const line = !this.cards.length ? T('no_cards') : legend ? T('legend_pick') : `${L(this.line)}  ${T('clinic_pick')}`;
-    uiParagraph(line, 40, 29, 324, '#d8d4f0', { size: 6, lineHeight: 7, maxLines: 2 });
-
-    this.cards.forEach((card, i) => this.drawCard(game, card, this.cardRect(i), i === this.hover, i, time));
-
-    for (const b of this.buttons(game)) {
-      const hov = mouseIn(b.x, b.y, b.w, b.h);
-      cyberPanel(b.x, b.y, b.w, b.h, b.on ? (hov ? '#ffffff' : '#29f0ff') : '#2a2f4a', hov ? '#14203a' : '#0b0816');
-      uiText(b.label, b.x + b.w / 2, b.y + 4, b.on ? '#e8e6ff' : '#4a4e6a', { size: 6, align: 'center' });
-    }
-
-    const p = game.player, run = game.run;
-    drawText(ctx, 'HP', 20, 198, '#9aa6c8');
-    for (let i = 0; i < p.maxHp(); i++) pxRect(ctx, 30 + i * 5, 198, 4, 5, i < p.hp ? '#ff2a8a' : '#2a1f3a');
-    drawLoadBar(86, 198, run.load, time, 70);
-    drawText(ctx, `THREAT x${game.threat.toFixed(2)}`, 230, 198, '#ff8a1f');
-    drawText(ctx, `* ${run.shards}`, 364, 198, '#29f0ff', 1, 'right');
-    if (this.msgT > 0 && this.msg) uiText(this.msg, W / 2, 188, '#ff3344', { size: 6, align: 'center', shadow: '#000' });
+    drawPortrait(who, 36, 12, 56, 56, time, legend ? 'smile' : 'neutral', this.t < 1.6);
+    uiText(T(legend ? 'legend_title' : 'clinic_title'), 104, 8, accent, { size: 24, bold: true, shadow: '#3a0f2a' });
+    const line = !this.cards.length ? T('no_cards') : legend ? T('legend_pick') : `${L(this.line)} ${T('clinic_pick')}`;
+    uiParagraph(line, 104, 38, 496, '#d8d4f0', { lineHeight: 15, maxLines: 2 });
+    this.cards.forEach((c, i) => this.drawCard(game, c, this.cardRect(i), i === this.hover, i, time));
+    for (const b of this.buttons(game)) button(b, b.on);
+    // vitals
+    const p = game.player, run = game.run; let x = 36;
+    uiText('HP', x, 328, MUTED); for (let i = 0; i < game.stats.maxHp; i++) { pxRect(ctx, x + 20 + i * 10, 330, 8, 9, '#05030c'); pxRect(ctx, x + 21 + i * 10, 331, 6, 7, i < p.hp ? '#ff2a8a' : '#2a1f3a'); }
+    x = 230; uiText(T('final_load').split(' ').pop(), x, 328, MUTED); meter(x + 40, 332, 90, 5, run.load / 100, loadColor(run.load)); uiText(`${Math.round(run.load)}%`, x + 138, 328, loadColor(run.load), { bold: true });
+    x = 424; shardLabel(run.shards, x, 328, '#a8fbff', true); uiText(`THREAT x${game.threat.toFixed(2)}`, 604, 328, '#ff8a1f', { align: 'right' });
+    if (this.msgT > 0 && this.msg) { const w = uiWidth(this.msg, 12, true) + 24; cyberPanel(W / 2 - w / 2, 268, w, 20, '#ff3344', '#1a0610', 4); uiText(this.msg, W / 2, 272, '#ffb0b8', { bold: true, align: 'center' }); }
     drawPointer();
   },
-  drawCard(game, card, r, hovered, idx, time) {
-    const def = card.def;
-    const rar = RARITY[def.rarity];
-    const y = r.y - (hovered ? 2 : 0);
-    const flick = Math.floor(time * 12) % 2;
-    const border = card.unstable ? (flick ? '#ff2a8a' : '#29f0ff') : rar.color;
-    const ox = card.unstable && Math.random() < 0.08 ? randInt(-1, 1) : 0;
-    if (hovered) {
-      beginGlow(ctx);
-      glow(ctx, r.x + r.w / 2, y + r.h / 2, border, 60, 0.12);
-      endGlow(ctx);
-    }
-    cyberPanel(r.x + ox, y, r.w, r.h, hovered ? '#ffffff' : border, '#0b0816');
-    pxRect(ctx, r.x + 1 + ox, y + 1, r.w - 2, 12, '#16102a');
-    pxRect(ctx, r.x + 1 + ox, y + 13, r.w - 2, 1, border);
-    drawSprite(ctx, SPR[SLOTS[def.slot].icon], r.x + 9 + ox, y + 7);
-    uiText(L(SLOTS[def.slot].name), r.x + 15 + ox, y + 3.5, '#8a86a8', { size: 6 });
+  drawCard(game, card, r, hot, idx, time) {
+    const def = card.def, rar = RARITY[def.rarity], fl = Math.floor(time * 12) % 2, border = card.unstable ? (fl ? '#ff2a8a' : '#29f0ff') : rar.color;
+    const intro = easeOut((this.t - idx * 0.08) / 0.3), x = r.x + (card.unstable && Math.random() < 0.08 ? randInt(-2, 2) : 0), y = r.y - (hot ? 4 : 0) + Math.round((1 - intro) * 30);
+    ctx.globalAlpha = intro;
+    if (hot) { beginGlow(ctx); glow(ctx, x + r.w / 2, y + r.h / 2, border, 130, 0.3); endGlow(ctx); ctx.globalAlpha = intro; }
+    cyberPanel(x, y, r.w, r.h, hot ? '#ffffff' : border, '#0c0918', 8);
+    // icon plate
+    pxRect(ctx, x + 10, y + 12, 42, 42, '#05030c'); frameRect(x + 10, y + 12, 42, 42, border); ctx.globalAlpha = intro * 0.25; pxRect(ctx, x + 11, y + 13, 40, 40, border); ctx.globalAlpha = intro;
+    const ic = still(SPR[SLOTS[def.slot].icon]); ctx.drawImage(ic.img, x + 31 - ic.w, y + 33 - ic.h, ic.w * 2, ic.h * 2);
+    uiText(L(SLOTS[def.slot].name), x + 60, y + 13, MUTED);
     const cur = game.run.implants[def.id] || 0;
-    drawText(ctx, cur ? `LV${cur}>${cur + card.stacks}` : T('new_tag'), r.x + r.w - 4 + ox, y + 5, rar.color, 1, 'right');
-    uiParagraph(L(def.name), r.x + 6 + ox, y + 17, r.w - 12, '#ffffff', { size: 6, bold: true, lineHeight: 8, maxLines: 2 });
-    uiParagraph(L(def.desc), r.x + 6 + ox, y + 35, r.w - 12, '#b9b4d6', { size: 6, lineHeight: 8, maxLines: 5 });
-    let ty = y + 80;
+    uiText(cur ? `LV ${cur} > ${cur + card.stacks}` : T('new_tag'), x + 60, y + 28, rar.color, { bold: true });
+    if (card.unstable) uiText(T('unstable'), x + 60, y + 43, fl ? '#ff2a8a' : '#29f0ff', { bold: true });
+    pxRect(ctx, x + 10, y + 62, r.w - 20, 1, '#2a2444');
+    const nh = uiParagraph(L(def.name), x + 10, y + 69, r.w - 20, '#ffffff', { bold: true, lineHeight: 15, maxLines: 2 });
+    uiParagraph(L(def.desc), x + 10, y + 71 + nh, r.w - 20, '#bcb8dc', { lineHeight: 15, maxLines: 4 });
+    let ty = y + r.h - 38 - (def.tags.length - 1) * 14;
     for (const tag of def.tags) {
-      const now = tagCount(game.run.implants, tag);
-      const after = now + card.stacks;
-      const unlock = now < SYNERGY_NEED && after >= SYNERGY_NEED;
-      const label = `${L(TAGS[tag].name)} ${Math.min(after, SYNERGY_NEED)}/${SYNERGY_NEED}${unlock ? ' ★' : ''}`;
-      uiText(label, r.x + 6 + ox, ty, unlock && flick ? '#ffffff' : TAGS[tag].color, { size: 6, bold: unlock });
-      ty += 8;
+      const now = tagCount(game.run.implants, tag), after = now + card.stacks, on = now < SYNERGY_NEED && after >= SYNERGY_NEED;
+      for (let i = 0; i < SYNERGY_NEED; i++) { pxRect(ctx, x + r.w - 38 + i * 10, ty + 3, 8, 6, '#05030c'); pxRect(ctx, x + r.w - 37 + i * 10, ty + 4, 6, 4, i < now ? TAGS[tag].color : i < after ? (fl ? '#ffffff' : TAGS[tag].color) : '#2a2444'); }
+      uiText(L(TAGS[tag].name) + (on ? ' ★' : ''), x + 10, ty, on && fl ? '#ffffff' : TAGS[tag].color, { bold: on }); ty += 14;
     }
-    uiText(T('load_cost', card.load), r.x + 6 + ox, y + 100, card.load >= 20 ? '#ff3344' : '#ff8a1f', { size: 6 });
-    if (card.unstable) uiText(T('unstable'), r.x + r.w - 6 + ox, y + 100, flick ? '#ff2a8a' : '#29f0ff', { size: 6, bold: true, align: 'right' });
-    drawText(ctx, `[${idx + 1}]`, r.x + r.w / 2, r.y + r.h + 3, hovered ? '#ffffff' : '#5a6488', 1, 'center');
+    uiText(T('load_cost', card.load), x + 10, y + r.h - 20, card.load >= 20 ? '#ff5a6a' : '#ffa04a', { bold: true });
+    uiText(`[${idx + 1}]`, x + r.w - 12, y + r.h - 20, hot ? '#ffffff' : FAINT, { align: 'right' });
+    ctx.globalAlpha = 1;
   },
 };
 
-function drawLoadBar(x, y, load, time, w = 40) {
-  const col = loadColor(load);
-  drawText(ctx, 'LOAD', x, y, '#9aa6c8');
-  pxRect(ctx, x + 18, y + 1, w, 3, '#1c1233');
-  const blink = load >= 80 && Math.floor(time * 6) % 2;
-  if (!blink) pxRect(ctx, x + 18, y + 1, Math.round(w * clamp(load / 100, 0, 1)), 3, col);
-  drawText(ctx, `${Math.round(load)}%`, x + 21 + w, y, col);
-}
-
-function loadColor(load) {
-  return load >= 100 ? '#ff2a8a' : load >= 80 ? '#ff3344' : load >= 50 ? '#ffe14d' : '#39ff88';
-}
-
 // ---------------------------------------------------------------------------
-// ICE BREACH — rotating firewall rings, lock each gap onto the uplink node
+// FIREWALL HACK: rotating rings, stop each gap at the top node
 // ---------------------------------------------------------------------------
 const Breach = {
-  cx: W / 2, cy: 114,
+  cx: W / 2, cy: 190,
   open() {
-    this.rings = [
-      { r: 64, a: rand(0, TAU), w: 1.8, g: 0.4, state: 'spin', shake: 0 },
-      { r: 48, a: rand(0, TAU), w: -2.6, g: 0.31, state: 'wait', shake: 0 },
-      { r: 32, a: rand(0, TAU), w: 3.4, g: 0.24, state: 'wait', shake: 0 },
-    ];
-    this.i = 0;
-    this.ringT = 4.5;
-    this.done = false;
-    this.score = 0;
-    this.t = 0;
-    this.doneT = 0;
-    this.rain = Array.from({ length: 48 }, (_, k) => ({ x: k * 8 + 2, y: rand(-200, 0), s: rand(25, 70) }));
+    this.rings = [{ r: 100, w: 1.8, g: 0.4 }, { r: 76, w: -2.6, g: 0.31 }, { r: 52, w: 3.4, g: 0.24 }].map((r, i) => ({ ...r, a: rand(0, TAU), state: i ? 'wait' : 'spin', shake: 0 }));
+    Object.assign(this, { i: 0, ringT: 4.5, done: false, score: 0, t: 0, doneT: 0 });
+    this.rain = Array.from({ length: 54 }, (_, k) => ({ x: k * 12 + 2, y: rand(-H, 0), s: rand(45, 120) }));
+    Input.flush();
   },
   update(dt, game) {
     this.t += dt;
-    for (const d of this.rain) { d.y += d.s * dt; if (d.y > H + 40) d.y = rand(-60, 0); }
-    for (const r of this.rings) {
-      if (r.state === 'spin' || r.state === 'wait') r.a += r.w * dt;
-      r.shake = Math.max(0, r.shake - dt * 4);
-    }
+    for (const d of this.rain) { d.y += d.s * dt; if (d.y > H + 90) d.y = rand(-90, 0); }
+    for (const r of this.rings) { if (r.state === 'spin' || r.state === 'wait') r.a += r.w * dt; r.shake = Math.max(0, r.shake - dt * 4); }
     if (!this.done) {
       this.ringT -= dt;
       const press = this.t > 0.5 && (Input.clicked() || Input.wasPressed('Space', 'Enter'));
       if (press || this.ringT <= 0) this.lock(!press);
-    } else {
-      this.doneT += dt;
-      if (this.doneT > 0.9 && Input.confirm()) game.finishBreach(this.score);
-    }
+    } else if ((this.doneT += dt) > 0.9 && Input.confirm()) game.finishBreach(this.score);
   },
   lock(forced) {
-    const ring = this.rings[this.i];
-    const ok = !forced && Math.abs(angleDiff(ring.a, -Math.PI / 2)) < ring.g;
-    if (ok) { ring.state = 'ok'; ring.a = -Math.PI / 2; this.score++; Sound.sfx('breachOk'); }
-    else { ring.state = 'fail'; ring.shake = 1; Sound.sfx('breachFail'); }
-    this.i++;
-    this.ringT = 4.5;
-    if (this.i >= this.rings.length) { this.done = true; Sound.music(null); }
-    else this.rings[this.i].state = 'spin';
+    const r = this.rings[this.i], ok = !forced && Math.abs(angleDiff(r.a, -Math.PI / 2)) < r.g;
+    if (ok) { r.state = 'ok'; r.a = -Math.PI / 2; this.score++; Sound.sfx('breachOk'); } else { r.state = 'fail'; r.shake = 1; Sound.sfx('breachFail'); }
+    this.i++; this.ringT = 4.5;
+    if (this.i >= this.rings.length) { this.done = true; Sound.music(null); } else this.rings[this.i].state = 'spin';
   },
   draw(game, time) {
     pxRect(ctx, 0, 0, W, H, '#020806');
-    for (const d of this.rain) {
-      for (let k = 0; k < 6; k++) {
-        const ch = '0123456789ABCDEF'[(Math.floor(time * 8) + k * 7 + d.x) % 16];
-        drawText(ctx, ch, d.x, d.y - k * 6, k === 0 ? '#5aff9a' : '#0d3a22');
-      }
+    for (const d of this.rain) for (let k = 0; k < 9; k++) drawText(ctx, '0123456789ABCDEF'[(Math.floor(time * 8) + k * 7 + d.x) % 16], d.x, d.y - k * 9, k === 0 ? '#5aff9a' : k < 4 ? '#14542f' : '#0b2c1a', 1);
+    dim(0.4, '#020806');
+    uiText(T('breach_title'), W / 2, 10, '#39ff88', { size: 24, bold: true, align: 'center', shadow: '#05240f' });
+    uiText(T('breach_help'), W / 2, 42, '#c8ffe0', { align: 'center' });
+    const { cx, cy } = this, ny = cy - 118;
+    beginGlow(ctx); glow(ctx, cx, ny, '#ffe14d', 30, 0.6); glow(ctx, cx, cy, '#ffe14d', 60, 0.45); glow(ctx, cx, cy, '#39ff88', 170, 0.18); endGlow(ctx);
+    frameRect(cx - 7, ny - 7, 15, 15, '#ffe14d'); if (Math.floor(time * 4) % 2) pxRect(ctx, cx - 4, ny - 4, 9, 9, '#ffe14d');
+    for (let y = ny + 10; y < cy - 18; y += 5) pxRect(ctx, cx, y, 1, 2, '#ffe14d');
+    for (const r of this.rings) {
+      const c = r.state === 'ok' ? '#39ff88' : r.state === 'fail' ? '#ff3344' : r.state === 'spin' ? '#29f0ff' : '#1f5a66', d = mix(c, '#000000', 0.5), sx = r.shake ? rand(-3, 3) * r.shake : 0, n = Math.ceil(r.r * 6.5);
+      for (let s = 0; s < n; s++) { const a = (s / n) * TAU; if (Math.abs(angleDiff(a, r.a)) < r.g) continue; const co = Math.cos(a), si = Math.sin(a); pxRect(ctx, cx + sx + co * (r.r + 4), cy + si * (r.r + 4), 1, 1, d); pxRect(ctx, cx + sx + co * r.r - 1, cy + si * r.r - 1, 3, 3, c); if (s % 26 < 2) pxRect(ctx, cx + sx + co * (r.r + 7) - 1, cy + si * (r.r + 7) - 1, 2, 2, d); }
+      for (const e of [r.a - r.g, r.a + r.g]) pxRect(ctx, cx + sx + Math.cos(e) * r.r - 3, cy + Math.sin(e) * r.r - 3, 6, 6, '#ffffff');
     }
-    dim(0.35, '#020806');
-    uiText(T('breach_title'), W / 2, 4, '#39ff88', { size: 12, bold: true, align: 'center', shadow: '#05240f' });
-    uiText(T('breach_help'), W / 2, 20, '#9affc8', { size: 6, align: 'center' });
-    const { cx, cy } = this;
-    const nodeY = cy - 76;
-    beginGlow(ctx);
-    glow(ctx, cx, nodeY, '#ffe14d', 14, 0.5);
-    glow(ctx, cx, cy, '#ffe14d', 26, 0.35);
-    endGlow(ctx);
-    if (Math.floor(time * 4) % 2) pxRect(ctx, cx - 2, nodeY - 2, 5, 5, '#ffe14d');
-    frameRect(cx - 4, nodeY - 4, 9, 9, '#ffe14d');
-    for (let y = nodeY + 6; y < cy - 10; y += 3) pxRect(ctx, cx, y, 1, 1, '#ffe14d');
-    for (const ring of this.rings) {
-      const col = ring.state === 'ok' ? '#39ff88' : ring.state === 'fail' ? '#ff3344' : ring.state === 'spin' ? '#29f0ff' : '#1f5a66';
-      const sx = ring.shake ? rand(-2, 2) * ring.shake : 0;
-      const steps = Math.ceil(ring.r * 6);
-      for (let s = 0; s < steps; s++) {
-        const ang = (s / steps) * TAU;
-        if (Math.abs(angleDiff(ang, ring.a)) < ring.g) continue;
-        const c = Math.cos(ang), sn = Math.sin(ang);
-        for (let t = -1; t <= 1; t++) pxRect(ctx, cx + sx + c * (ring.r + t), cy + sn * (ring.r + t), 1, 1, col);
-      }
-      for (const e of [ring.a - ring.g, ring.a + ring.g]) pxRect(ctx, cx + sx + Math.cos(e) * ring.r - 1, cy + Math.sin(e) * ring.r - 1, 3, 3, '#ffffff');
-    }
-    pxCircle(ctx, cx, cy, 10 + (Math.sin(time * 5) > 0 ? 1 : 0), '#3a2a08');
-    pxCircle(ctx, cx, cy, 7, '#ffe14d');
-    pxCircle(ctx, cx, cy, 3, '#ffffff');
-    if (!this.done) {
-      const w = 120;
-      pxRect(ctx, cx - w / 2, 192, w, 2, '#0d3a22');
-      pxRect(ctx, cx - w / 2, 192, Math.round(w * clamp(this.ringT / 4.5, 0, 1)), 2, this.ringT < 1.5 ? '#ff3344' : '#39ff88');
-    } else {
-      const ok = this.score > 0;
-      uiText(T('breach_result', this.score), W / 2, 188, ok ? '#39ff88' : '#ff3344', { size: 6, bold: true, align: 'center' });
-      if (!ok) uiText(T('breach_fail'), W / 2, 198, '#ff8a1f', { size: 6, align: 'center' });
-      if (this.doneT > 0.9 && Math.floor(time * 2) % 2 === 0) uiText(T('breach_continue'), W / 2, 206, '#ffffff', { size: 6, align: 'center' });
+    pxCircle(ctx, cx, cy, 17 + (Math.sin(time * 5) > 0 ? 1 : 0), '#3a2a08'); pxCircle(ctx, cx, cy, 12, '#ffe14d'); pxCircle(ctx, cx, cy, 6, '#ffffff');
+    if (!this.done) meter(cx - 100, 316, 200, 4, this.ringT / 4.5, this.ringT < 1.5 ? '#ff3344' : '#39ff88', '#0d3a22');
+    else {
+      const ok = this.score > 0; dim(0.7, '#020806', 0, 304, W, 56);
+      uiText(T('breach_result', this.score), W / 2, 308, ok ? '#39ff88' : '#ff5a6a', { bold: true, align: 'center' });
+      if (!ok) uiText(T('breach_fail'), W / 2, 323, '#ffb070', { align: 'center' });
+      if (this.doneT > 0.9 && Math.floor(time * 2) % 2 === 0) uiText(T('breach_continue'), W / 2, 340, '#ffffff', { align: 'center' });
     }
     drawPointer();
   },
 };
-
-// ---------------------------------------------------------------------------
-// Backdrops (title city skyline / dawn utopia)
-// ---------------------------------------------------------------------------
-let titleBackdrop = null;
-let dawnBackdrop = null;
-const HORIZON = 124;
-
-function buildCity(g, rng, horizon, pure, tall = 60) {
-  let x = 0;
-  while (x < W) {
-    const bw = 8 + Math.floor(rng() * 20);
-    const bh = 12 + Math.floor(rng() * (Math.abs(x + bw / 2 - W / 2) < 60 ? 22 : tall));
-    g.fillStyle = pure ? '#3a3050' : '#07040f';
-    g.fillRect(x, horizon - bh, bw, bh);
-    for (let wy = horizon - bh + 3; wy < horizon - 2; wy += 4) {
-      for (let wx = x + 2; wx < x + bw - 2; wx += 3) {
-        if (rng() < 0.22) {
-          g.fillStyle = pure ? '#ffe9a8' : rng() < 0.5 ? '#ff2a8a' : '#29f0ff';
-          g.fillRect(wx, wy, 1, 1);
-        }
-      }
-    }
-    if (pure) {
-      for (let k = 0; k < bw; k++) if (rng() < 0.6) { g.fillStyle = rng() < 0.5 ? '#3fae5a' : '#7ee08a'; g.fillRect(x + k, horizon - bh - 1 - Math.floor(rng() * 2), 1, 2); }
-    } else if (rng() < 0.3) {
-      g.fillStyle = '#ff3344';
-      g.fillRect(x + Math.floor(bw / 2), horizon - bh - 2, 1, 2);
-    }
-    x += bw + Math.floor(rng() * 3);
-  }
-}
-
-function buildTitleBackdrop() {
-  const c = makeCanvas(W, H);
-  const g = c.getContext('2d');
-  const rng = mulberry32(1337);
-  const sky = ['#05030c', '#0a0418', '#120624', '#1c0830', '#2a0a3a', '#3a0f40'];
-  for (let y = 0; y < HORIZON; y++) {
-    g.fillStyle = sky[Math.min(sky.length - 1, Math.floor((y / HORIZON) * sky.length))];
-    g.fillRect(0, y, W, 1);
-  }
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = rng() < 0.3 ? '#9aa6c8' : '#3a3a66';
-    g.fillRect(Math.floor(rng() * W), Math.floor(rng() * 80), 1, 1);
-  }
-  const sunCols = ['#ffe14d', '#ffb43a', '#ff8a1f', '#ff5a5a', '#ff2a8a', '#c21a7a'];
-  const cx = W / 2, cy = 98, r = 40;
-  for (let dy = -r; dy <= 0; dy++) {
-    const y = cy + dy;
-    const rel = (dy + r) / r;
-    if (rel > 0.45 && (y % 5) < Math.floor((rel - 0.45) * 7)) continue;
-    const half = Math.floor(Math.sqrt(r * r - dy * dy));
-    g.fillStyle = sunCols[Math.min(sunCols.length - 1, Math.floor(rel * sunCols.length))];
-    g.fillRect(cx - half, y, half * 2 + 1, 1);
-  }
-  // smog bands across the sun
-  g.globalAlpha = 0.35;
-  for (let i = 0; i < 5; i++) { g.fillStyle = '#4a3a5a'; g.fillRect(0, 70 + i * 9 + Math.floor(rng() * 3), W, 2); }
-  g.globalAlpha = 1;
-  buildCity(g, rng, HORIZON, false);
-  // Nexus tower in the middle-right
-  g.fillStyle = '#05030c';
-  g.fillRect(290, 30, 20, HORIZON - 30);
-  g.fillRect(296, 18, 8, 12);
-  g.fillStyle = '#ff3344';
-  g.fillRect(299, 14, 2, 4);
-  g.fillStyle = '#ff2a8a';
-  g.fillRect(0, HORIZON, W, 1);
-  return c;
-}
-
-function buildDawnBackdrop() {
-  const c = makeCanvas(W, H);
-  const g = c.getContext('2d');
-  const rng = mulberry32(2089);
-  const horizon = 132;
-  const sky = ['#2a4a8a', '#4a6aa8', '#7a8ac0', '#c8a0b8', '#f0b890', '#ffd8a0'];
-  for (let y = 0; y < horizon; y++) {
-    g.fillStyle = sky[Math.min(sky.length - 1, Math.floor((y / horizon) * sky.length))];
-    g.fillRect(0, y, W, 1);
-  }
-  const cx = W / 2, cy = horizon, r = 36;
-  for (let dy = -r; dy <= 0; dy++) {
-    const half = Math.floor(Math.sqrt(r * r - dy * dy));
-    g.fillStyle = dy > -10 ? '#fff4c8' : '#ffe9a8';
-    g.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
-  }
-  for (let i = 0; i < 8; i++) {
-    const bx = 40 + rng() * 300, by = 20 + rng() * 50;
-    g.fillStyle = '#3a3050';
-    g.fillRect(bx - 1, by, 1, 1); g.fillRect(bx + 1, by, 1, 1); g.fillRect(bx, by + 1, 1, 1);
-  }
-  buildCity(g, rng, horizon, true);
-  g.fillStyle = '#3a3050';
-  g.fillRect(290, 40, 20, horizon - 40);
-  for (let k = 0; k < 20; k++) { g.fillStyle = rng() < 0.5 ? '#3fae5a' : '#7ee08a'; g.fillRect(290 + Math.floor(rng() * 20), 38 + Math.floor(rng() * 3), 1, 2); }
-  for (let y = horizon; y < H; y++) {
-    const t = (y - horizon) / (H - horizon);
-    g.fillStyle = t < 0.3 ? '#c89a8a' : t < 0.6 ? '#8a7aa0' : '#4a5a8a';
-    g.fillRect(0, y, W, 1);
-  }
-  for (let i = 0; i < 50; i++) {
-    g.fillStyle = '#fff4c8';
-    g.fillRect(cx - 24 + rng() * 48, horizon + 2 + rng() * 70, 2 + rng() * 6, 1);
-  }
-  return c;
-}
-
-function drawSynthGrid(time) {
-  pxRect(ctx, 0, HORIZON + 1, W, H - HORIZON, '#0a0214');
-  const speed = (time * 0.6) % 1;
-  for (let i = 0; i < 14; i++) {
-    const y = HORIZON + Math.round(84 / (i + 1 - speed)) - 4;
-    if (y > HORIZON && y < H) pxRect(ctx, 0, y, W, 1, i < 3 ? '#3a0f4a' : '#ff2a8a');
-  }
-  for (let i = -12; i <= 12; i++) pxLine(ctx, W / 2 + i * 6, HORIZON + 1, W / 2 + i * 52, H, '#7a1a6a');
-}
-
-const TITLE_CARS = Array.from({ length: 9 }, (_, i) => ({ y: 30 + (i * 37) % 80, s: 18 + (i * 13) % 40, dir: i % 2 ? 1 : -1, off: i * 71, col: i % 3 ? '#ff2a8a' : '#29f0ff' }));
-const TITLE_RAIN = Array.from({ length: 70 }, (_, i) => ({ x: (i * 53) % W, y: (i * 31) % H, s: 120 + (i * 17) % 80 }));
-
-function drawTitleBackdrop(time, opts = {}) {
-  if (!titleBackdrop) titleBackdrop = buildTitleBackdrop();
-  ctx.drawImage(titleBackdrop, 0, 0);
-  // Nexus billboard hologram
-  const on = Math.floor(time * 3) % 7 !== 0;
-  if (on) {
-    ctx.globalAlpha = 0.85;
-    pxRect(ctx, 250, 52, 36, 18, '#1a0620');
-    frameRect(250, 52, 36, 18, '#ff2a8a');
-    drawText(ctx, Math.floor(time / 3) % 2 ? 'NEXUS' : 'BREATHE', 268, 55, '#ff8fc8', 1, 'center');
-    drawText(ctx, Math.floor(time / 3) % 2 ? 'CARES' : 'EASY', 268, 62, '#29f0ff', 1, 'center');
-    ctx.globalAlpha = 1;
-  }
-  // hover traffic
-  for (const c of TITLE_CARS) {
-    const span = W + 40;
-    let x = ((c.off + time * c.s) % span);
-    if (c.dir < 0) x = span - x;
-    x -= 20;
-    pxRect(ctx, x - 2, c.y, 5, 2, '#0b0b1a');
-    pxRect(ctx, x + (c.dir > 0 ? 2 : -2), c.y, 1, 1, '#ffffff');
-    ctx.globalAlpha = 0.4;
-    pxRect(ctx, x - (c.dir > 0 ? 10 : -4), c.y + 1, 8, 1, c.col);
-    ctx.globalAlpha = 1;
-  }
-  if (opts.grid !== false) drawSynthGrid(time);
-  // rain
-  ctx.globalAlpha = 0.3;
-  for (const r of TITLE_RAIN) {
-    const y = (r.y + time * r.s) % H;
-    const x = (r.x - time * r.s * 0.25 + W * 4) % W;
-    pxLine(ctx, x, y, x + 1, y - 4, '#6a7ab8');
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawDawnScene(time) {
-  if (!dawnBackdrop) dawnBackdrop = buildDawnBackdrop();
-  ctx.drawImage(dawnBackdrop, 0, 0);
-  for (let i = 0; i < 26; i++) {
-    const x = (i * 37 + time * 6) % W, y = 140 - ((i * 23 + time * 10) % 130);
-    pxRect(ctx, x, y, 1, 1, i % 2 ? '#fff4c8' : '#a8ffd0');
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Title menu
-// ---------------------------------------------------------------------------
-const TitleMenu = {
-  index: 0,
-  items() { return ['menu_start', 'menu_lang', 'menu_full', 'menu_archive']; },
-  rect(i) { return { x: W / 2 - 70, y: 124 + i * 14, w: 140, h: 12 }; },
-  update(game) {
-    const items = this.items();
-    if (Input.wasPressed('KeyW', 'ArrowUp')) { this.index = (this.index + items.length - 1) % items.length; Sound.sfx('hover'); }
-    if (Input.wasPressed('KeyS', 'ArrowDown')) { this.index = (this.index + 1) % items.length; Sound.sfx('hover'); }
-    if (Input.mouse.moved) {
-      items.forEach((_, i) => { const r = this.rect(i); if (mouseIn(r.x, r.y, r.w, r.h) && this.index !== i) { this.index = i; Sound.sfx('hover'); } });
-    }
-    const clickHit = Input.clicked() && items.some((_, i) => { const r = this.rect(i); return mouseIn(r.x, r.y, r.w, r.h); });
-    if (Input.wasPressed('Enter', 'NumpadEnter', 'Space') || clickHit) game.menuSelect(items[this.index]);
-    if (Input.wasPressed('KeyL')) game.menuSelect('menu_lang');
-  },
-  draw(game, time) {
-    drawTitleBackdrop(time);
-    // logo with chromatic layers
-    const glitch = Math.random() < 0.05 ? randInt(-3, 3) : 0;
-    beginGlow(ctx);
-    glow(ctx, W / 2, 30, '#ff2a8a', 90, 0.12);
-    endGlow(ctx);
-    drawText(ctx, 'NEON BREACH', W / 2 + 2 + glitch, 22, '#ff2a8a', 4, 'center');
-    drawText(ctx, 'NEON BREACH', W / 2 - 1, 21, '#1d6bff', 4, 'center');
-    drawText(ctx, 'NEON BREACH', W / 2, 20, '#a8fbff', 4, 'center');
-    if (Math.random() < 0.1) {
-      const sy = 20 + randInt(0, 18);
-      ctx.globalAlpha = 0.6;
-      pxRect(ctx, W / 2 - 90, sy, 180, 1, '#05030c');
-      ctx.globalAlpha = 1;
-    }
-    drawText(ctx, '- DAWN PROTOCOL -', W / 2, 46, '#ffe14d', 1, 'center');
-    uiText(T('title_sub'), W / 2, 55, '#e8e6ff', { size: 6, align: 'center', shadow: '#05030c' });
-
-    this.items().forEach((key, i) => {
-      const r = this.rect(i);
-      const sel = i === this.index;
-      ctx.globalAlpha = sel ? 0.92 : 0.72;
-      pxRect(ctx, r.x, r.y, r.w, r.h, sel ? '#2a0a3a' : '#05030c');
-      ctx.globalAlpha = 1;
-      if (sel) {
-        frameRect(r.x, r.y, r.w, r.h, Math.floor(time * 4) % 2 ? '#ff2a8a' : '#29f0ff');
-        drawText(ctx, '>', r.x + 6, r.y + 4, '#ff2a8a');
-        drawText(ctx, '<', r.x + r.w - 9, r.y + 4, '#ff2a8a');
-      }
-      uiText(T(key), W / 2, r.y + 3, sel ? '#ffffff' : '#9aa6c8', { size: 6, bold: sel, align: 'center' });
-    });
-    ctx.globalAlpha = 0.85;
-    pxRect(ctx, 0, 186, W, 30, '#05030c');
-    ctx.globalAlpha = 1;
-    pxRect(ctx, 0, 186, W, 1, '#2a1f4a');
-    uiParagraph(T('controls'), W / 2, 191, 360, '#8a86a8', { size: 6, align: 'center', lineHeight: 9, maxLines: 2 });
-    if (Save.data.best > 0) drawText(ctx, `BEST ${Save.data.best}`, W - 6, 6, '#ffe14d', 1, 'right');
-    drawText(ctx, 'V3.0', 6, 6, '#3a3a66');
-    drawPointer();
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Archive: records + readable data logs
-// ---------------------------------------------------------------------------
-const Archive = {
-  sel: 0,
-  top: 0,
-  rows: 10,
-  reading: null,
-  rowRect(i) { return { x: 200, y: 36 + (i - this.top) * 15, w: 162, h: 13 }; },
-  visible(i) { return i >= this.top && i < this.top + this.rows; },
-  update(game) {
-    if (this.reading) {
-      if (game.stateT > 0.2 && (Input.confirm() || Input.wasPressed('Escape'))) { this.reading = null; Sound.sfx('select'); }
-      return;
-    }
-    if (Input.wasPressed('KeyW', 'ArrowUp')) { this.sel = (this.sel + LOGS.length - 1) % LOGS.length; Sound.sfx('hover'); }
-    if (Input.wasPressed('KeyS', 'ArrowDown')) { this.sel = (this.sel + 1) % LOGS.length; Sound.sfx('hover'); }
-    if (this.sel < this.top) this.top = this.sel;
-    if (this.sel >= this.top + this.rows) this.top = this.sel - this.rows + 1;
-    let clickedRow = -1;
-    LOGS.forEach((_, i) => {
-      if (!this.visible(i)) return;
-      const r = this.rowRect(i);
-      if (mouseIn(r.x, r.y, r.w, r.h)) { if (Input.mouse.moved && this.sel !== i) { this.sel = i; Sound.sfx('hover'); } if (Input.clicked()) clickedRow = i; }
-    });
-    if (game.stateT > 0.2 && Input.wasPressed('Escape')) { Sound.sfx('select'); game.setState('title'); return; }
-    if (Input.wasPressed('Enter', 'NumpadEnter') || clickedRow >= 0) {
-      const log = LOGS[this.sel];
-      if (Save.data.logs.includes(log.id)) { this.reading = log; game.stateT = 0; Sound.sfx('select'); }
-      else Sound.sfx('deny');
-    } else if (Input.clicked() && clickedRow < 0) { Sound.sfx('select'); game.setState('title'); }
-  },
-  draw(time) {
-    drawTitleBackdrop(time);
-    dim(0.86);
-    const d = Save.data;
-    uiText(T('archive_title'), W / 2, 4, '#29f0ff', { size: 12, bold: true, align: 'center', shadow: '#0b2a3a' });
-    cyberPanel(12, 24, 180, 168, '#2a1f4a', '#07040f');
-    let y = 30;
-    const row = (label, value, color = '#ffffff') => {
-      uiText(label, 20, y, '#9aa6c8', { size: 6 });
-      uiText(value, 184, y, color, { size: 6, align: 'right', bold: true });
-      y += 11;
-    };
-    row(T('best'), String(d.best), '#ffe14d');
-    row(T('furthest'), d.furthest ? `SECTOR 0${d.furthest}` : '-');
-    row(T('implants_found'), `${d.implants.length} / ${IMPLANTS.length}`, '#39ff88');
-    row(T('stat_mem'), `${(d.memories || []).length} / ${ECHOES.length}`, '#ffe9a8');
-    row(T('stat_freed'), String(d.freed || 0), '#ffe9a8');
-    y += 3;
-    uiText(T('endings'), 20, y, '#ff2a8a', { size: 6, bold: true }); y += 10;
-    for (const e of ['human', 'machine']) {
-      const known = d.endings.includes(e);
-      uiText(known ? T(`ending_${e}`) : T('unknown'), 26, y, known ? '#ffe9a8' : '#4a4e6a', { size: 6 });
-      y += 9;
-    }
-    y += 3;
-    uiText(T('synergies'), 20, y, '#ff2a8a', { size: 6, bold: true }); y += 10;
-    for (const s of SYNERGIES) {
-      const known = d.synergies.includes(s.id);
-      uiText(known ? L(s.name) : T('unknown'), 26, y, known ? TAGS[s.tag].color : '#4a4e6a', { size: 6 });
-      y += 9;
-    }
-
-    cyberPanel(196, 24, 176, 168, '#2a1f4a', '#07040f');
-    uiText(`${T('logs')}  ${d.logs.length}/${LOGS.length}`, 204, 27, '#ff2a8a', { size: 6, bold: true });
-    // scroll bar
-    const barH = Math.round(150 * this.rows / LOGS.length);
-    pxRect(ctx, 366, 36, 2, 150, '#140c22');
-    pxRect(ctx, 366, 36 + Math.round(150 * this.top / LOGS.length), 2, barH, '#29f0ff');
-    LOGS.forEach((log, i) => {
-      if (!this.visible(i)) return;
-      const r = this.rowRect(i);
-      const known = d.logs.includes(log.id);
-      const sel = i === this.sel;
-      if (sel) frameRect(r.x, r.y, r.w, r.h, '#29f0ff', '#101a2a');
-      drawText(ctx, String(i + 1).padStart(2, '0'), r.x + 4, r.y + 4, known ? '#29f0ff' : '#3a3a66');
-      uiText(known ? L(log.title) : T('log_locked'), r.x + 16, r.y + 3, known ? (sel ? '#ffffff' : '#b9b4d6') : '#4a4e6a', { size: 6 });
-    });
-    uiText(T('log_hint'), W / 2, 200, '#5a6488', { size: 6, align: 'center' });
-
-    if (this.reading) {
-      dim(0.8);
-      cyberPanel(40, 34, 304, 148, '#29f0ff', '#05080f');
-      uiText(L(this.reading.title), 52, 42, '#29f0ff', { size: 6, bold: true });
-      pxRect(ctx, 52, 52, 280, 1, '#1d6bff');
-      uiParagraph(L(this.reading.body), 52, 60, 280, '#e8e6ff', { size: 6, lineHeight: 10 });
-      uiText(T('log_back'), W / 2, 170, '#5a6488', { size: 6, align: 'center' });
-    }
-    drawPointer();
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Pause: installed cyberware + diagnostics
-// ---------------------------------------------------------------------------
-function drawPauseBuild(game, time) {
-  dim(0.86);
-  uiText(T('paused'), W / 2, 4, '#29f0ff', { size: 12, bold: true, align: 'center', shadow: '#ff2a8a' });
-  const run = game.run, st = game.stats;
-  cyberPanel(12, 22, 224, 150, '#2a1f4a');
-  uiText(T('build'), 20, 26, '#ff2a8a', { size: 6, bold: true });
-  const ids = Object.keys(run.implants);
-  if (!ids.length) uiText(T('no_implants'), 20, 38, '#8a86a8', { size: 6 });
-  ids.forEach((id, i) => {
-    const def = IMPLANT_BY_ID[id];
-    const col = Math.floor(i / 14), rowI = i % 14;
-    const x = 20 + col * 108, y = 38 + rowI * 9.5;
-    drawSprite(ctx, SPR[SLOTS[def.slot].icon], x + 3.5, y + 3.5);
-    const name = L(def.name);
-    uiText(name.length > 13 ? name.slice(0, 12) + '…' : name, x + 9, y, RARITY[def.rarity].color, { size: 6 });
-    if (run.implants[id] > 1) drawText(ctx, `x${run.implants[id]}`, x + 104, y + 1, '#ffffff', 1, 'right');
-  });
-
-  cyberPanel(244, 22, 128, 150, '#2a1f4a');
-  const x = 252;
-  let y = 28;
-  const stat = (label, value, color = '#ffffff') => {
-    drawText(ctx, label, x, y, '#8a86a8');
-    drawText(ctx, value, 364, y, color, 1, 'right');
-    y += 8;
-  };
-  stat('DMG', `x${game.playerDamage().toFixed(2)}`, '#ff8a1f');
-  stat('FIRE/S', (1 / st.fireInterval).toFixed(1));
-  stat('SHOTS', String(st.shots));
-  stat('CRIT', `${Math.round(st.crit * 100)}% x${st.critMult.toFixed(1)}`, '#ffe14d');
-  stat('PIERCE', String(st.pierce));
-  stat('BOUNCE', String(st.bounce));
-  stat('SPEED', String(Math.round(st.speed)));
-  stat('DASH', `${st.dashCharges} / ${st.dashCd.toFixed(2)}S`, '#39ff88');
-  stat('DRONES', String(st.drones), '#d1a8ff');
-  stat('THREAT', `x${game.threat.toFixed(2)}`, '#ff8a1f');
-  y += 2;
-  drawLoadBar(x, y, run.load, time, 60);
-  y += 11;
-  uiText(T('synergies_active'), x, y, '#ff2a8a', { size: 6, bold: true });
-  y += 9;
-  if (!st.synergies.length) uiText('-', x, y, '#4a4e6a', { size: 6 });
-  for (const id of st.synergies) {
-    uiText(L(SYNERGY_BY_ID[id].name), x, y, TAGS[SYNERGY_BY_ID[id].tag].color, { size: 6 });
-    y += 8;
-  }
-  uiText(T('resume'), 72, 180, '#ffffff', { size: 6, align: 'center' });
-  uiText(T('retry'), W / 2, 180, '#9aa6c8', { size: 6, align: 'center' });
-  uiText(T('quit'), W - 72, 180, '#9aa6c8', { size: 6, align: 'center' });
-  uiParagraph(T('controls'), W / 2, 194, 360, '#5a6488', { size: 6, align: 'center', lineHeight: 9, maxLines: 2 });
-  drawPointer();
-}

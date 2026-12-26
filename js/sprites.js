@@ -1,581 +1,183 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// Pixel-art sprites defined as strings. Each char maps to a palette colour,
-// '.' is transparent. `mirror: true` defs only store the left half.
+// Painted sprites: machines, weapons, icons and bosses. SPR.<name> is a Spr or
+// an array of animation frames. People live in art.js (HUMANS / humanSet).
 // ---------------------------------------------------------------------------
-
-const PALETTE = {
-  k: '#0b0b1a', // outline
-  d: '#2a2f4a', // dark steel
-  s: '#5a6488', // steel
-  S: '#9aa6c8', // light steel
-  c: '#29f0ff', // cyan
-  C: '#a8fbff', // light cyan
-  m: '#ff2a8a', // magenta
-  M: '#ff8fc8', // light magenta
-  y: '#ffe14d', // yellow
-  o: '#ff8a1f', // orange
-  r: '#ff3344', // red
-  g: '#39ff88', // green
-  G: '#b0ffcf', // light green
-  p: '#9a4dff', // purple
-  P: '#d1a8ff', // light purple
-  b: '#1d6bff', // blue
-  f: '#c98a6c', // skin
-  F: '#f0bf9e', // skin light
-  w: '#ffffff',
-  n: '#5a3a2a', // brown hair
-  Y: '#fff4c8', // pale yellow
-  R: '#ff8a7a', // blush
-  e: '#ff6a4a', // hound orange-red
-};
-
-const SPRITE_DEFS = {
-  player: [
-    '...kkkkk...',
-    '..kdddddk..',
-    '.kdsssssdk.',
-    'kdsscccssdk',
-    'kmscCCCcsmk',
-    'kmscCwCcsmk',
-    'kmscCCCcsmk',
-    'kdsscccssdk',
-    '.kdsssssdk.',
-    '..kdddddk..',
-    '...kkkkk...',
-  ],
-  drone: [
-    'm.......m',
-    '.m.kkk.m.',
-    '..krrrk..',
-    '.krryrrk.',
-    '.kryyyrk.',
-    '.krryrrk.',
-    '..krrrk..',
-    '.m.kkk.m.',
-    'm.......m',
-  ],
-  charger: [
-    'kk.......kk',
-    'kok.....kok',
-    '.kokkkkkok.',
-    '.koooooook.',
-    'kooyoooyook',
-    'koooooooook',
-    '.kodddddok.',
-    '..kokkkok..',
-    '...k...k...',
-  ],
-  turret: [
-    '.kkkkkkkkk.',
-    'kdsssssssdk',
-    'ksdddddddsk',
-    'ksdkkkkkdsk',
-    'ksdkrrrkdsk',
-    'ksdkryrkdsk',
-    'ksdkrrrkdsk',
-    'ksdkkkkkdsk',
-    'ksdddddddsk',
-    'kdsssssssdk',
-    '.kkkkkkkkk.',
-  ],
-  virus: [
-    '....g....',
-    '.g.kkk.g.',
-    '..kgggk..',
-    '.kgGgggk.',
-    'gkggkggkg',
-    '.kgggggk.',
-    '..kgggk..',
-    '.g.kkk.g.',
-    '....g....',
-  ],
-  miniVirus: [
-    '.kgk.',
-    'kgGgk',
-    'kgkgk',
-    'kgggk',
-    '.kgk.',
-  ],
-  sniper: [
-    '....k....',
-    '...kpk...',
-    '..kpPpk..',
-    '.kppwppk.',
-    'kpPwrwPpk',
-    '.kppwppk.',
-    '..kpPpk..',
-    '...kpk...',
-    '....k....',
-  ],
-  shield: [
-    '..kkkkkkk..',
-    '.ksSSSSSsk.',
-    'ksSsssssSsk',
-    'kSsdddddsSk',
-    'kSsdbbbdsSk',
-    'kSsdbcbdsSk',
-    'kSsdbbbdsSk',
-    'kSsdddddsSk',
-    'ksSsssssSsk',
-    '.ksSSSSSsk.',
-    '..kkkkkkk..',
-  ],
-  sentinel: [
-    '.....k.....',
-    '....kck....',
-    '...kcCck...',
-    '..kcCwCck..',
-    '.kcCwbwCck.',
-    'kcCwbbbwCck',
-    '.kcCwbwCck.',
-    '..kcCwCck..',
-    '...kcCck...',
-    '....kck....',
-    '.....k.....',
-  ],
-  wraith: [
-    '..kkkkk..',
-    '.kpPPPpk.',
-    'kpPwPwPpk',
-    'kpPPPPPpk',
-    'kppPmPppk',
-    '.kpppppk.',
-    '.kpPpPpk.',
-    'kpp.p.ppk',
-    'kp..p..pk',
-    'k...p...k',
-    '....k....',
-  ],
-  argent: {
-    mirror: true,
-    rows: [
-      '.......kkkk',
-      '.....kkSSSS',
-      '....kSSwwww',
-      '...kSSwSSSS',
-      '...kSwSSSSS',
-      '..kSSSSSSSS',
-      '..kSSkkkkkk',
-      '..kSkrrwrkk',
-      '..kSSkkkkkk',
-      '..kSSSSSSSS',
-      '...kSSSSSSS',
-      '...kSSSdddd',
-      '....kSSSSSS',
-      '.....kkSSSS',
-      '.......kSSS',
-      '....kkkkdSS',
-      '..kkddddkdk',
-      '.kdddddkwkm',
-      'kddddddkwkm',
-      'kddddddkwkm',
-      'kdddddddkkm',
-      'kddddddddkm',
-      'kddddddddkk',
-      'kkkkkkkkkkk',
-    ],
-  },
-  faceYoon: [
-    '...kkkkkk...',
-    '..kwwwwwwk..',
-    '.kwwSSSSwwk.',
-    '.kwSFFFFSwk.',
-    '.kSkkFFkkSk.',
-    '.kFkcFFckFk.',
-    '.kFFFFFFFFk.',
-    '.kFFFmmFFFk.',
-    '..kFFFFFFk..',
-    '...kFFFFk...',
-    '..kwwwwwwk..',
-    '.kwwwcwwwwk.',
-  ],
-  faceArgent: [
-    '...kkkkkk...',
-    '..kSSSSSSk..',
-    '.kSwwSSSSSk.',
-    '.kSwSSSSSSk.',
-    '.kSkkSSkkSk.',
-    '.kSrrkkrrSk.',
-    '.kSSSSSSSSk.',
-    '.kSSSddSSSk.',
-    '..kSSSSSSk..',
-    '...kSSSSk...',
-    '..kddkkddk..',
-    '.kdddwmddddk',
-  ],
-  pdrone: [
-    '.kck.',
-    'kcCck',
-    'cCwCc',
-    'kcCck',
-    '.kck.',
-  ],
-  // --- portraits (12x12) ---
-  faceLumen: [
-    '...kkkkkk...',
-    '..kddddddk..',
-    '.kddddddddk.',
-    '.kdFFFFFFdk.',
-    '.kcccccccck.',
-    '.kcCwcccCck.',
-    '.kFFFFFFFFk.',
-    '.kFFFkkFFFk.',
-    '..kFFFFFFk..',
-    '...kddddk...',
-    '..kmmddmmk..',
-    '.kmmmddmmmk.',
-  ],
-  faceMoth: [
-    '...kkkkkk...',
-    '..kppppppk..',
-    '.kppPPPPppk.',
-    '.kpkkkkkkpk.',
-    '.kkyykkyykk.',
-    '.kfyykkyyfk.',
-    '.kffffffffk.',
-    '.kfffkkfffk.',
-    '..kfmmmmfk..',
-    '...kffffk...',
-    '..kkpppkkk..',
-    '.kppppppppk.',
-  ],
-  faceDoc: [
-    '...kkkkkk...',
-    '..kSSSSSSk..',
-    '.kSSwwwwSSk.',
-    '.kSFFFFFFSk.',
-    '.kFkkFFrrFk.',
-    '.kFwkFFrwFk.',
-    '.kFFFFFFFFk.',
-    '.kcccccccck.',
-    '..kcccccck..',
-    '...kFFFFk...',
-    '..kwwwwwwk..',
-    '.kwwwmwwwwk.',
-  ],
-  faceNexus: [
-    '....kkkk....',
-    '..kkrrrrkk..',
-    '.krrkkkkrrk.',
-    '.krk....krk.',
-    'krk.kkkk.krk',
-    'krk.kyyk.krk',
-    'krk.kyyk.krk',
-    'krk.kkkk.krk',
-    '.krk....krk.',
-    '.krrkkkkrrk.',
-    '..kkrrrrkk..',
-    '....kkkk....',
-  ],
-  // --- cyberware slot icons (7x7) ---
-  icoOptic: [
-    '..kkk..',
-    '.kcCck.',
-    'kcCwCck',
-    'kcwkwck',
-    'kcCwCck',
-    '.kcCck.',
-    '..kkk..',
-  ],
-  icoArm: [
-    'kkkkk..',
-    'kSSSSk.',
-    'kSssSSk',
-    'kSssssk',
-    '.kSssSk',
-    '..kSSk.',
-    '...kk..',
-  ],
-  icoLeg: [
-    '..kk...',
-    '..kSk..',
-    '..kSk..',
-    '..kSSk.',
-    '.kSSSSk',
-    'kSSSSSk',
-    'kokokok',
-  ],
-  icoNerve: [
-    '....ky.',
-    '...ky..',
-    '..kyyy.',
-    '.kyyyk.',
-    '..yyk..',
-    '.yyk...',
-    '.yk....',
-  ],
-  icoCore: [
-    '.kk.kk.',
-    'krrkrrk',
-    'krrrrrk',
-    'krrrrrk',
-    '.krrrk.',
-    '..krk..',
-    '...k...',
-  ],
-  icoDeck: [
-    '.kkkkk.',
-    'kgggggk',
-    'kgkkkgk',
-    'kgkGkgk',
-    'kgkkkgk',
-    'kgggggk',
-    '.kkkkk.',
-  ],
-  icoLegend: [
-    '...y...',
-    '..yyy..',
-    'yyyyyyy',
-    '.yyyyy.',
-    '..yyy..',
-    '.yy.yy.',
-    'y.....y',
-  ],
-  faceBori: [
-    '...kkkkkk...',
-    '..kyyyyyyk..',
-    '.kyyYYYYyyk.',
-    '.kynnnnnnyk.',
-    '.kynFFFFnyk.',
-    '.kyFkFFkFyk.',
-    '.kyFFFFFFyk.',
-    '.kyFRFFRFyk.',
-    '.kySSSSSSyk.',
-    '..kSdSSdSk..',
-    '..kyyyyyyk..',
-    '.kyyyoyyyyk.',
-  ],
-  faceMira: [
-    'M.kkkkkkkk.M',
-    'MkMMMMMMMMkM',
-    'kMMwMMMMMMMk',
-    'kMMFFFFFFMMk',
-    'kMFkcFFckFMk',
-    'kMFkCFFCkFMk',
-    'kMFFFFFFFFMk',
-    'MkFRFmmFRFkM',
-    'M.kFFFFFFk.M',
-    'M..kFFFFk..M',
-    '..kmmwwmmk..',
-    '.kmmmwwmmmk.',
-  ],
-  faceHound: [
-    '...kkkkkk...',
-    '..kddddddk..',
-    '.kddsdddddk.',
-    '.kdSSFFFFdk.',
-    '.krrrrrrrrk.',
-    '.krewrrrerk.',
-    '.kSSFFFFFFk.',
-    '.kSkSFkkFFk.',
-    '..kSSFFFFk..',
-    '...kddddk...',
-    '..krrddrrk..',
-    '.krrrddrrrk.',
-  ],
-  civilian: [
-    '..kkk..',
-    '.kfffk.',
-    '.kmmmk.',
-    '.kfffk.',
-    'kkdddkk',
-    'kdddddk',
-    'kdddddk',
-    '.kdddk.',
-    '.kdkdk.',
-    '.kk.kk.',
-  ],
-  promoter: [
-    '.kkkkkkkkk.',
-    'kMMMMMMMMMk',
-    'kMmmMMMmmMk',
-    'kMmmmmmmmMk',
-    'kMMmmmmmMMk',
-    'kMMMmmmMMMk',
-    'kMMMMmMMMMk',
-    '.kkkkkkkkk.',
-    '...k...k...',
-  ],
-  leech: [
-    '..kkkkk..',
-    '.kpgggpk.',
-    'kpgGgGgpk',
-    'kggkgkggk',
-    'kgggggggk',
-    'kpgrrrgpk',
-    '.kgrwrgk.',
-    '..kgggk..',
-    '...kgk...',
-  ],
-  hound: [
-    'k....kkk....k',
-    '.k.kkdddkk.k.',
-    '..kdddddddk..',
-    '.kddsssssddk.',
-    '.kdsseeessdk.',
-    'kdsserrressdk',
-    'kmseerwreesmk',
-    'kdsserrressdk',
-    '.kdsseeessdk.',
-    '.kddsssssddk.',
-    '..kdddddddk..',
-    '.k.kkdddkk.k.',
-    'k....kkk....k',
-  ],
-  mira: {
-    mirror: true,
-    rows: [
-      '.....kkk',
-      'M...kMMM',
-      'MM.kMMwM',
-      'MMkMMMMM',
-      'MMkMFFFF',
-      'MMkFkcFF',
-      '.MkFkCFF',
-      '.MkFFFFF',
-      '.MMkFRFm',
-      '.MM.kFFF',
-      '..M..kkF',
-      '..M.kmmm',
-      '...kmMmw',
-      '..kFkmmm',
-      '..kFkmMm',
-      '...kmmmm',
-      '..kmmMmm',
-      '.kmmmmMm',
-      '.kmmmmmm',
-      '..kkkkkk',
-      '....kFk.',
-      '....kwk.',
-    ],
-  },
-  guard: {
-    mirror: true,
-    rows: [
-      '.kkk........',
-      'kSSSk...kkkk',
-      'ksssk..kssss',
-      'ksssk.ksSSSS',
-      'kdddk.ksSkkk',
-      'koook.ksSkrr',
-      'kdddkkksSkry',
-      'ksssssssSkkk',
-      'ksssssssSSSS',
-      'kdddddssssss',
-      'kmmmddsddddd',
-      'kdddddsdmmmm',
-      'ksssssssdddd',
-      'ksssssssssss',
-      'kdddk.ksssss',
-      'kSSSk.kdddkk',
-      '.kkk..kdddk.',
-      '......kssk..',
-      '......kkkk..',
-    ],
-  },
-  gunship: {
-    mirror: true,
-    rows: [
-      '...........kkk',
-      '..........kddd',
-      '..........kdss',
-      '..........kdss',
-      'kkkk......kdss',
-      'kook.....kdsss',
-      'kdsk.kkkkkdsss',
-      'kdskksssssssSS',
-      'kdskkdddddddSS',
-      'kdsdmmmmmmmdSS',
-      'kdskkdddddddSS',
-      'kdskksssssssSS',
-      'kook.kkkkkdsss',
-      'kkkk.....kdsss',
-      '..........kdss',
-      '..........kdcc',
-      '..........kdcC',
-      '...........kcC',
-      '............kc',
-      '.............k',
-    ],
-  },
-};
-
-function makeCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  return c;
-}
-
-function buildSprite(name, def) {
-  let rows = Array.isArray(def) ? def : def.rows;
-  if (def.mirror) rows = rows.map((r) => r + r.split('').reverse().join(''));
-  const h = rows.length, w = rows[0].length;
-  rows.forEach((r, i) => {
-    if (r.length !== w) throw new Error(`Sprite ${name} row ${i} has width ${r.length}, expected ${w}`);
-  });
-  const paint = (tint) => {
-    const c = makeCanvas(w, h);
-    const g = c.getContext('2d');
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const ch = rows[y][x];
-        if (ch === '.') continue;
-        const col = PALETTE[ch];
-        if (!col) throw new Error(`Sprite ${name}: unknown palette key '${ch}'`);
-        g.fillStyle = tint || col;
-        g.fillRect(x, y, 1, 1);
-      }
-    }
-    return c;
-  };
-  // pixel list (relative to centre) used by the "derez" death effect
-  const pixels = [];
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const ch = rows[y][x];
-      if (ch !== '.' && ch !== 'k') pixels.push({ x: x - w / 2 + 0.5, y: y - h / 2 + 0.5, c: PALETTE[ch] });
-    }
-  }
-  // tintM / tintC are used for the chromatic "glitch" outline of elites
-  return { img: paint(null), flash: paint('#ffffff'), tintM: paint('#ff2a8a'), tintC: paint('#29f0ff'), w, h, pixels };
-}
-
-// ---------------------------------------------------------------------------
-// Neon bloom: cached radial glow sprites drawn with additive blending
-// ---------------------------------------------------------------------------
-const GLOW_CACHE = {};
-function hexToRgba(hex, a) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-}
-function glowSprite(color, r) {
-  const key = `${color}|${r}`;
-  let c = GLOW_CACHE[key];
-  if (c) return c;
-  c = makeCanvas(r * 2, r * 2);
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(r, r, 0, r, r, r);
-  grad.addColorStop(0, hexToRgba(color, 0.9));
-  grad.addColorStop(0.35, hexToRgba(color, 0.35));
-  grad.addColorStop(1, hexToRgba(color, 0));
-  g.fillStyle = grad;
-  g.fillRect(0, 0, r * 2, r * 2);
-  GLOW_CACHE[key] = c;
-  return c;
-}
-function beginGlow(ctx) { ctx.globalCompositeOperation = 'lighter'; }
-function glow(ctx, x, y, color, r, alpha) {
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(glowSprite(color, r), x - r, y - r);
-}
-function endGlow(ctx) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
-
 const SPR = {};
+const OUT = '#07050f';
+
+const PAINT = {
+  // --- machines ----------------------------------------------------------------
+  drone: () => [0, 1].map((f) => {
+    const p = new Px(30, 22);
+    p.line(5, 6, 25, 6, '#3a4060', 2); p.line(8, 6, 11, 11, '#5a6488', 2); p.line(22, 6, 19, 11, '#5a6488', 2);
+    p.ell(15, 11, 7, 6, '#3a2430'); p.ell(15, 10, 6, 5, '#6a3444'); p.r(10, 7, 6, 1, '#b86a78');
+    p.ell(15, 12, 4, 3.4, '#1a0a12'); p.ell(15, 12, 3, 2.5, '#ff3344'); p.r(14, 11, 2, 1, '#ffe14d'); p.r(15, 11, 1, 1, '#ffffff');
+    p.r(9, 16, 2, 3, '#5a6488'); p.r(19, 16, 2, 3, '#5a6488');
+    p.r(4, 5, 3, 3, '#9aa6c8'); p.r(23, 5, 3, 3, '#9aa6c8');
+    p.outline(OUT);
+    const w = f ? 9 : 5;
+    p.r(5.5 - w / 2, 3, w, 1, f ? '#ff8fc8' : '#ff2a8a'); p.r(24.5 - w / 2, 3, w, 1, f ? '#ff8fc8' : '#ff2a8a');
+    return p.spr();
+  }),
+  charger: () => [0, 1, 2, 3].map((f) => {          // riot-dog, facing right
+    const p = new Px(40, 28), s = [0, 3, 0, -3][f], b = f % 2;
+    for (const [x, d, c] of [[10, -s, '#4a2a1a'], [25, s, '#4a2a1a'], [13, s, '#8a4a24'], [28, -s, '#8a4a24']]) { p.line(x, 16 + b, x + d, 21, c, 3); p.line(x + d, 21, x + d - 1, 25, '#2a1a18', 2); p.r(x + d - 1, 25, 4, 1, '#ffb43a'); }
+    p.poly([[6, 9 + b], [28, 7 + b], [31, 13 + b], [28, 18 + b], [9, 18 + b]], '#b85a20'); p.poly([[7, 9 + b], [28, 7 + b], [28, 10 + b], [8, 12 + b]], '#ff9a3a');
+    p.r(12, 13 + b, 13, 3, '#3a2018'); for (let i = 0; i < 4; i++) p.r(13 + i * 3, 14 + b, 2, 1, i === f ? '#ffe14d' : '#8a4a24');
+    p.poly([[26, 4 + b], [35, 6 + b], [38, 12 + b], [30, 15 + b], [25, 11 + b]], '#d8702a'); p.r(29, 7 + b, 6, 2, '#ffd070');
+    p.r(31, 9 + b, 4, 2, '#ffe14d'); p.r(33, 9 + b, 1, 1, '#ffffff'); p.r(32, 13 + b, 6, 2, '#e8e8ff'); p.r(30, 1 + b, 2, 5, '#5a6488'); p.r(4, 6 + b, 2, 5, '#5a6488');
+    return p.outline(OUT).spr();
+  }),
+  turret: () => {
+    const p = new Px(30, 28);
+    p.poly([[4, 26], [26, 26], [23, 16], [7, 16]], '#2a2f4a'); p.r(5, 24, 20, 2, '#161a2c'); p.r(8, 17, 14, 1, '#6a7494');
+    for (let i = 0; i < 4; i++) p.r(7 + i * 4.5, 21, 3, 2, i % 2 ? '#ffe14d' : '#14121e');
+    p.ell(15, 12, 10, 8, '#4a5270'); p.ell(15, 11, 8.5, 6.5, '#7a86a8'); p.ell(14, 9, 5, 3, '#b0bcd8'); p.ell(15, 12, 5, 4, '#1a1428');
+    return p.outline(OUT).spr();
+  },
+  barrel: () => { const p = new Px(26, 9); p.r(11, 2, 12, 2, '#9aa6c8'); p.r(11, 5, 12, 2, '#5a6488'); p.r(22, 1, 2, 7, '#ff3344'); p.ell(9, 4.5, 4, 3.5, '#ff3344'); p.r(8, 3, 2, 1, '#ffffff'); return p.outline(OUT).spr(); },
+  virus: () => [0, 1].map((f) => {
+    const p = new Px(28, 28);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + f * 0.39; p.line(14, 14, 14 + Math.cos(a) * 11, 14 + Math.sin(a) * 11, '#1d6b3a', 2); p.r(13 + Math.cos(a) * 11, 13 + Math.sin(a) * 11, 3, 3, '#39ff88'); }
+    p.ell(14, 14, 8, 8, '#14502e'); p.ell(13, 13, 7, 7, '#22a058'); p.ell(12, 11, 4, 3, '#8affb8');
+    p.r(9, 13, 3, 4, '#04140c'); p.r(16, 13, 3, 4, '#04140c'); p.r(10, 14, 1, 1, '#ffffff'); p.r(17, 14, 1, 1, '#ffffff'); p.r(11 + f, 19, 6, 1, '#04140c');
+    return p.outline(OUT).spr();
+  }),
+  miniVirus: () => [0, 1].map((f) => { const p = new Px(16, 16); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + f * 0.78; p.r(7 + Math.cos(a) * 6, 7 + Math.sin(a) * 6, 2, 2, '#39ff88'); } p.ell(8, 8, 5, 5, '#22a058'); p.ell(7, 7, 3, 2, '#8affb8'); p.r(5, 8, 2, 2, '#04140c'); p.r(9, 8, 2, 2, '#04140c'); return p.outline(OUT).spr(); }),
+  sentinel: () => [0, 1].map((f) => {
+    const p = new Px(32, 38);
+    p.poly([[16, 2], [27, 17], [16, 34], [5, 17]], '#1d4a9a'); p.poly([[16, 2], [16, 34], [5, 17]], '#3a8ae8'); p.poly([[16, 2], [16, 16], [5, 17]], '#8ae8ff'); p.poly([[16, 16], [27, 17], [16, 34]], '#143068');
+    p.ell(16, 17, 5, 5, '#07050f'); p.ell(16, 17, 3.6, 3.6, f ? '#ffffff' : '#a8fbff'); p.r(15, 16, 2, 2, '#1d6bff');
+    for (const [x, y] of [[2, 8 + f * 2], [28, 24 - f * 2], [27, 5 + f], [3, 28 - f]]) p.poly([[x + 1, y - 3], [x + 3, y], [x + 1, y + 3], [x - 1, y]], '#29f0ff');
+    return p.outline(OUT).spr();
+  }),
+  wraith: () => [0, 1].map((f) => {
+    const p = new Px(30, 38);
+    p.poly([[15, 2], [25, 11], [26, 26], [24, 35 - f * 2], [20, 28], [16, 36 - (1 - f) * 2], [12, 28], [7, 35 - f], [4, 26], [5, 11]], '#4a2288'); p.poly([[15, 2], [24, 11], [20, 26], [9, 26], [6, 11]], '#7a3ad0'); p.poly([[14, 3], [19, 7], [11, 12], [8, 10]], '#c89aff');
+    p.ell(15, 14, 7, 6, '#0a0416'); p.r(10, 12, 3, 3, '#ff2a8a'); p.r(17, 12, 3, 3, '#ff2a8a'); p.r(11, 12, 1, 1, '#ffffff'); p.r(18, 12, 1, 1, '#ffffff'); p.r(12, 18, 6, 1, '#d1a8ff');
+    p.line(5, 18, 1, 24 + f, '#b07aff', 2); p.line(25, 18, 28, 24 - f, '#b07aff', 2);
+    return p.outline(OUT).spr();
+  }),
+  promoter: () => [0, 1].map((f) => {
+    const p = new Px(40, 34);
+    p.r(4, 4, 32, 22, '#3a1a34'); p.r(6, 6, 28, 18, f ? '#ff2a8a' : '#d81a78'); p.r(6, 6, 28, 2, '#ff8fc8');
+    for (let y = 9; y < 24; y += 3) p.r(6, y, 28, 1, '#b01064');
+    const hs = f ? 7 : 6; p.ell(17, 13, hs / 2 + 1, hs / 2, '#ffffff'); p.ell(23, 13, hs / 2 + 1, hs / 2, '#ffffff'); p.poly([[13, 14], [27, 14], [20, 22]], '#ffffff');
+    p.r(2, 8, 2, 12, '#9aa6c8'); p.r(36, 8, 2, 12, '#9aa6c8'); p.r(10, 26, 5, 4, '#5a6488'); p.r(25, 26, 5, 4, '#5a6488'); p.r(11, 30, 3, 1 + f, '#29f0ff'); p.r(26, 30, 3, 1 + f, '#29f0ff'); p.r(18, 1, 4, 3, '#ffe14d');
+    return p.outline(OUT).spr();
+  }),
+  leech: () => [0, 1].map((f) => {
+    const p = new Px(32, 26);
+    p.ell(8 - f, 17, 5, 4, '#1a5a3a'); p.ell(13, 15 - f, 7, 6, '#22804a'); p.ell(20, 13, 9, 9, '#2aa860'); p.ell(19, 9, 6, 3, '#8affb8');
+    p.r(8, 14, 2, 1, '#9a4dff'); p.r(12, 11, 2, 1, '#9a4dff'); p.r(15, 8, 2, 1, '#d1a8ff');
+    p.ell(24, 15, 4.5, 4.5, '#2a0610'); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; p.r(23.5 + Math.cos(a) * 3.4, 14.5 + Math.sin(a) * 3.4, 1, 1, '#ffffff'); } p.ell(24, 15, 2, 2, f ? '#ff3344' : '#a01a2a');
+    p.r(18, 9, 2, 2, '#04140c'); p.r(22, 8, 2, 2, '#04140c');
+    return p.outline(OUT).spr();
+  }),
+  mender: () => [0, 1].map((f) => {
+    const p = new Px(28, 26);
+    p.ell(14, 12, 9, 8, '#8a92b0'); p.ell(14, 11, 8, 7, '#e8ecf8'); p.ell(12, 8, 4, 2, '#ffffff');
+    p.r(12, 7, 4, 10, '#39ff88'); p.r(9, 10, 10, 4, '#39ff88'); p.r(13, 11, 2, 2, '#ffffff');
+    p.r(3, 9, 3, 6, '#5a6488'); p.r(22, 9, 3, 6, '#5a6488'); p.line(9, 19, 6 - f, 23, '#5a6488', 2); p.line(19, 19, 22 + f, 23, '#5a6488', 2); p.r(5 - f, 23, 2, 1, '#39ff88'); p.r(22 + f, 23, 2, 1, '#39ff88');
+    return p.outline(OUT).spr();
+  }),
+  mortar: () => [0, 1].map((f) => {
+    const p = new Px(36, 32);
+    p.r(3, 21, 30, 8, '#1a1a26'); p.r(4, 22, 28, 2, '#3a3a4e'); for (let i = 0; i < 7; i++) p.r(4 + i * 4 + f * 2, 25, 2, 3, '#5a5a70');
+    p.poly([[5, 21], [31, 21], [28, 13], [9, 13]], '#5a4a2a'); p.poly([[9, 13], [28, 13], [27, 16], [8, 16]], '#a8863a'); p.r(20, 17, 7, 2, '#ffe14d'); p.r(9, 17, 6, 2, '#14121e');
+    p.poly([[12, 14], [20, 14], [24, 3], [17, 1]], '#4a5270'); p.poly([[12, 14], [15, 14], [19, 2], [17, 1]], '#8a96b8'); p.poly([[16, 3], [18, 0], [25, 3], [24, 6]], '#ff8a1f');
+    return p.outline(OUT).spr();
+  }),
+  courierBot: () => [0, 1].map((f) => {
+    const p = new Px(32, 26);
+    p.poly([[3, 14], [22, 9], [29, 14], [22, 19]], '#c8a02a'); p.poly([[3, 14], [22, 9], [29, 14]], '#ffe88a'); p.r(8, 8, 11, 10, '#29f0ff'); p.r(8, 8, 11, 2, '#c8fdff'); p.r(12, 11, 4, 4, '#07304a');
+    p.r(23, 12, 3, 2, '#07050f'); p.r(0, 13, 3 + f * 2, 2, f ? '#ffffff' : '#29f0ff'); p.line(12, 8, 6, 3, '#e8c84a', 2); p.line(12, 18, 6, 23, '#a8842a', 2);
+    return p.outline(OUT).spr();
+  }),
+  pdrone: () => { const p = new Px(14, 12); p.r(1, 5, 12, 1, '#5a6488'); p.ell(7, 6, 4, 4, '#1d6b8a'); p.ell(7, 5, 3, 2.6, '#29f0ff'); p.r(6, 4, 2, 1, '#ffffff'); p.r(0, 3, 4, 1, '#a8fbff'); p.r(10, 3, 4, 1, '#a8fbff'); return p.outline(OUT).spr(); },
+  shieldPlate: () => { const p = new Px(8, 30); p.poly([[2, 1], [6, 4], [7, 15], [6, 26], [2, 29]], '#1d6bff'); p.poly([[2, 1], [4, 3], [5, 15], [4, 27], [2, 29]], '#7af4ff'); p.r(3, 7, 1, 16, '#ffffff'); return p.outline(OUT).spr(); },
+
+  // --- weapons (pointing right) ---------------------------------------------------
+  wPulse: () => { const p = new Px(24, 12); p.r(3, 4, 14, 4, '#4a5270'); p.r(3, 4, 14, 1, '#a8b4d4'); p.r(17, 5, 4, 2, '#8a96b8'); p.r(8, 5, 6, 1, '#29f0ff'); p.r(6, 8, 3, 3, '#2a2f4a'); p.r(12, 8, 2, 3, '#2a2f4a'); p.r(20, 5, 1, 2, '#29f0ff'); return p.outline(OUT).spr(); },
+  wScatter: () => { const p = new Px(28, 13); p.r(2, 5, 8, 4, '#6a3a24'); p.r(9, 3, 14, 3, '#7a86a8'); p.r(9, 6, 14, 3, '#4a5270'); p.r(9, 3, 14, 1, '#c8d0e8'); p.r(12, 9, 6, 2, '#6a3a24'); p.r(22, 2, 3, 8, '#ff8a1f'); p.r(10, 6, 3, 1, '#ffb43a'); return p.outline(OUT).spr(); },
+  wRail: () => { const p = new Px(36, 12); p.r(2, 4, 10, 5, '#3a2458'); p.r(10, 3, 22, 2, '#b0bcd8'); p.r(10, 7, 22, 2, '#5a6488'); for (let i = 0; i < 6; i++) p.r(12 + i * 3.4, 5, 2, 2, '#d1a8ff'); p.r(4, 2, 7, 2, '#5a6488'); p.r(5, 2, 2, 1, '#ff2a8a'); p.r(31, 3, 2, 6, '#9a4dff'); p.r(6, 9, 3, 2, '#1c1030'); return p.outline(OUT).spr(); },
+  wSmart: () => { const p = new Px(30, 15); p.r(4, 3, 20, 7, '#2a4a3a'); p.r(4, 3, 20, 2, '#6ac89a'); p.r(22, 2, 4, 9, '#1a2a24'); p.r(23, 4, 2, 2, '#ff3344'); p.r(23, 7, 2, 2, '#ff3344'); p.r(8, 10, 3, 4, '#14241c'); p.r(12, 0, 6, 3, '#5a6488'); p.r(16, 1, 2, 1, '#39ff88'); p.r(7, 6, 10, 1, '#39ff88'); return p.outline(OUT).spr(); },
+
+  // --- bosses -----------------------------------------------------------------------
+  guard: () => [0, 1].map((f) => {
+    const p = new Px(88, 80), d = f ? 2 : 0;
+    // legs
+    for (const [x, o] of [[20, d], [54, 2 - d]]) { p.poly([[x, 52], [x + 14, 52], [x + 17, 66 - o], [x - 3, 66 - o]], '#2a2f4a'); p.poly([[x + 1, 52], [x + 6, 52], [x + 5, 66 - o], [x - 2, 66 - o]], '#5a6488'); p.r(x - 5, 66 - o, 24, 9, '#3a4060'); p.r(x - 5, 66 - o, 24, 2, '#8a96b8'); p.r(x - 5, 73 - o, 24, 2, '#14121e'); }
+    // shoulder cannons
+    for (const [x, m] of [[2, 0], [68, 1]]) { p.r(x, 18, 18, 26, '#3a4060'); p.r(x, 18, 18, 3, '#9aa6c8'); p.r(x + (m ? 14 : 0), 21, 4, 23, m ? '#1e2234' : '#5a6488'); p.r(x + 3, 44, 12, 10, '#1a1c2c'); p.ell(x + 9, 54, 5, 4, '#07050f'); p.ell(x + 9, 54, 3, 2.4, '#ff8a1f'); for (let i = 0; i < 3; i++) p.r(x + 4, 26 + i * 5, 10, 2, i % 2 ? '#14121e' : '#ffe14d'); }
+    // torso
+    p.poly([[18, 20], [70, 20], [66, 54], [22, 54]], '#4a5270'); p.poly([[18, 20], [40, 20], [36, 54], [22, 54]], '#6a7494'); p.r(20, 20, 48, 3, '#b0bcd8');
+    p.poly([[30, 30], [58, 30], [54, 48], [34, 48]], '#1a1c2c'); for (let i = 0; i < 4; i++) p.r(35, 33 + i * 4, 18, 2, '#3a4060'); p.r(24, 26, 6, 3, '#ff3344'); p.r(58, 26, 6, 3, '#29f0ff');
+    p.text('NEXUS', 34, 50, '#ff8fc8');
+    // head
+    p.poly([[30, 20], [58, 20], [54, 5], [34, 5]], '#5a6488'); p.poly([[34, 5], [54, 5], [55, 9], [33, 9]], '#c0cae0'); p.r(33, 11, 22, 6, '#07050f'); p.r(35, 12, 18, 4, '#7a1420'); p.r(43, 0, 2, 5, '#5a6488'); p.r(43, 0, 2, 1, '#ff3344');
+    return p.outline(OUT).rim('#ff2a8a', '#29f0ff', 0.4).spr();
+  }),
+  mira: () => [0, 1].map((f) => {
+    const p = new Px(64, 84), s = f ? 1 : -1;
+    // twin tails
+    for (const m of [0, 1]) { const X = (x) => (m ? 64 - x : x); p.poly([[X(20), 14], [X(12), 18], [X(4), 36], [X(5 + s), 58], [X(10 + s), 64], [X(13), 48], [X(17), 30]], '#e8488a'); p.poly([[X(18), 16], [X(12), 20], [X(7), 36], [X(8), 50], [X(11), 36]], '#ffb0d8'); p.r(m ? 43 : 17, 14, 5, 5, '#29f0ff'); }
+    // skirt + legs
+    p.r(26, 58, 4, 18, '#f8d8c8'); p.r(34, 58, 4, 18, '#e8b8b0'); p.r(25, 70, 6, 9, '#ffffff'); p.r(33, 70, 6, 9, '#d8d0f0'); p.r(25, 78, 6, 2, '#ff2a8a'); p.r(33, 78, 6, 2, '#ff2a8a');
+    p.poly([[24, 44], [40, 44], [50 + s, 62], [14 + s, 62]], '#ff2a8a'); p.poly([[24, 44], [31, 44], [26, 62], [14 + s, 62]], '#ff7ab8'); for (let i = 0; i < 6; i++) p.r(15 + i * 6, 60, 4, 3, '#ffffff');
+    // body
+    p.poly([[23, 32], [41, 32], [39, 46], [25, 46]], '#ffffff'); p.r(30, 32, 4, 13, '#ff2a8a'); p.r(29, 34, 6, 4, '#ffe14d'); p.line(23, 34, 15, 44 + s, '#f8d8c8', 4); p.line(41, 34, 50, 26 - s, '#f8d8c8', 4); p.r(48, 20 - s, 5, 5, '#5a6488'); p.r(49, 25 - s, 3, 4, '#29f0ff');
+    // head
+    p.ell(32, 20, 12, 12, '#ff5aa0'); p.ell(32, 23, 9.5, 9, '#fce4d8'); p.poly([[21, 20], [43, 20], [40, 9], [24, 9]], '#ff7ab8'); p.poly([[24, 12], [34, 9], [30, 14]], '#ffd0e8'); p.poly([[21, 16], [27, 16], [22, 28]], '#ff5aa0'); p.poly([[43, 16], [37, 16], [42, 28]], '#e8488a');
+    p.r(25, 22, 5, 5, '#1a1040'); p.r(34, 22, 5, 5, '#1a1040'); p.r(26, 23, 3, 3, '#29f0ff'); p.r(35, 23, 3, 3, '#29f0ff'); p.r(26, 23, 1, 1, '#ffffff'); p.r(35, 23, 1, 1, '#ffffff'); p.r(30, 29, 4, 2, '#e83a6a'); p.r(23, 28, 3, 1, '#ff9ab8'); p.r(38, 28, 3, 1, '#ff9ab8');
+    return p.outline(OUT).rim('#ffffff', '#29f0ff', 0.35).spr();
+  }),
+  gunship: () => [0, 1].map((f) => {
+    const p = new Px(140, 92);
+    // tail boom + wings
+    p.poly([[62, 6], [78, 6], [76, 36], [64, 36]], '#2a2f4a'); p.r(50, 6, 40, 6, '#3a4060'); p.r(50, 6, 40, 1, '#8a96b8'); p.r(66, 2, 8, 5, '#ff3344');
+    p.poly([[6, 40], [134, 40], [128, 52], [12, 52]], '#3a4060'); p.poly([[6, 40], [134, 40], [132, 44], [8, 44]], '#7a86a8'); p.r(20, 47, 100, 2, '#ff2a8a');
+    for (const x of [8, 28, 100, 120]) { p.r(x, 50, 13, 16, '#1e2234'); p.r(x, 50, 13, 2, '#5a6488'); for (let i = 0; i < 4; i++) p.r(x + 2 + (i % 2) * 5, 58 + Math.floor(i / 2) * 4, 3, 3, f && i === 1 ? '#ffe14d' : '#ff8a1f'); }
+    // fuselage
+    p.poly([[52, 26], [88, 26], [92, 62], [80, 80], [60, 80], [48, 62]], '#4a5270'); p.poly([[52, 26], [66, 26], [62, 80], [60, 80], [48, 62]], '#6a7494'); p.r(54, 28, 32, 2, '#b0bcd8');
+    p.poly([[58, 56], [82, 56], [78, 74], [62, 74]], '#07304a'); p.poly([[58, 56], [70, 56], [67, 74], [62, 74]], '#29a8c8'); p.r(61, 58, 6, 2, '#ffffff'); p.r(62, 80, 6, 8, '#1a1c2c'); p.r(72, 80, 6, 8, '#1a1c2c'); p.r(63, 87, 4, 2, '#ff8a1f'); p.r(73, 87, 4, 2, '#ff8a1f');
+    p.text('HAVOC', 60, 44, '#ff8fc8'); p.r(56, 34, 6, 4, '#ffe14d'); p.r(78, 34, 6, 4, '#ffe14d'); p.r(58, 34, 2, 4, '#14121e'); p.r(80, 34, 2, 4, '#14121e');
+    return p.outline(OUT).rim('#ff8a1f', '#9a4dff', 0.35).spr();
+  }),
+  argent: () => [0, 1].map((f) => {
+    const p = new Px(104, 112);
+    // shoulders: suit made of dissolving data
+    p.poly([[4, 111], [14, 82], [40, 72], [64, 72], [90, 82], [100, 111]], '#2a2e48'); p.poly([[4, 111], [14, 82], [40, 72], [46, 111]], '#3c4266'); p.poly([[42, 72], [62, 72], [54, 104], [50, 104]], '#e8e8ff'); p.poly([[49, 78], [55, 78], [57, 100], [52, 108], [47, 100]], '#ff3344');
+    p.poly([[40, 72], [48, 72], [44, 96], [34, 80]], '#4a5078'); p.poly([[64, 72], [56, 72], [60, 96], [70, 80]], '#1e2238');
+    // neck + head
+    p.r(43, 60, 18, 14, '#8a92b4'); p.poly([[28, 22], [36, 8], [68, 8], [76, 22], [74, 50], [62, 66], [42, 66], [30, 50]], '#b8c0dc'); p.poly([[28, 22], [36, 8], [50, 8], [46, 66], [42, 66], [30, 50]], '#e0e6f8');
+    p.poly([[26, 26], [34, 6], [70, 6], [78, 26], [72, 18], [60, 14], [40, 16], [32, 22]], '#f8f8ff'); p.poly([[34, 6], [70, 6], [60, 10], [42, 11]], '#ffffff');
+    p.r(34, 32, 14, 7, '#14101e'); p.r(56, 32, 14, 7, '#14101e'); p.r(37, 34, 8, 3, '#ff3344'); p.r(59, 34, 8, 3, '#ff3344'); p.r(f ? 41 : 39, 34, 2, 3, '#ffffff'); p.r(f ? 63 : 61, 34, 2, 3, '#ffffff'); p.r(33, 28, 15, 2, '#6a7294'); p.r(56, 28, 15, 2, '#6a7294');
+    p.poly([[52, 36], [56, 48], [48, 48]], '#98a0c0'); p.r(43, 55, 18, 2, '#5a6080'); p.r(45, 57, 14, 1, '#d0d6ec');
+    // holes: he is eaten by static
+    const rng = mulberry32(77 + f * 5); for (let i = 0; i < 46; i++) { const y = 20 + rng() * 90, x = rng() < 0.5 ? 6 + rng() * 34 * (y / 111) : 98 - rng() * 34 * (y / 111); p.clear(x, y, 2 + rng() * 5, 1 + rng() * 2); }
+    p.outline(OUT); for (let y = 0; y < 112; y += 4) { p.g.globalAlpha = 0.14; p.g.globalCompositeOperation = 'source-atop'; p.r(0, y, 104, 1, '#29f0ff'); p.g.globalCompositeOperation = 'source-over'; p.g.globalAlpha = 1; }
+    return p.rim('#ff3344', '#29f0ff', 0.55, 2).spr();
+  }),
+
+  // --- icons (16x16) -------------------------------------------------------------------
+  icoOptic: () => { const p = new Px(16, 16); p.ell(8, 8, 7, 4.6, '#d8f8ff'); p.ell(8, 8, 3.6, 3.6, '#1d6bff'); p.ell(8, 8, 2, 2, '#07050f'); p.r(6, 6, 2, 2, '#ffffff'); return p.outline(OUT).spr(); },
+  icoArm: () => { const p = new Px(16, 16); p.r(2, 3, 5, 7, '#9aa6c8'); p.r(2, 9, 10, 4, '#5a6488'); p.r(11, 7, 3, 7, '#9aa6c8'); p.r(3, 4, 2, 5, '#ffffff'); p.r(5, 10, 5, 1, '#ff8a1f'); return p.outline(OUT).spr(); },
+  icoLeg: () => { const p = new Px(16, 16); p.poly([[5, 1], [10, 1], [9, 8], [11, 12], [14, 13], [14, 15], [5, 15], [6, 8]], '#5a6488'); p.r(6, 2, 2, 6, '#c8d0e8'); p.r(6, 13, 7, 1, '#39ff88'); return p.outline(OUT).spr(); },
+  icoNerve: () => { const p = new Px(16, 16); p.poly([[9, 1], [3, 9], [7, 9], [5, 15], [13, 6], [9, 6], [12, 1]], '#ffe14d'); p.poly([[9, 1], [3, 9], [6, 9], [11, 1]], '#fff8c8'); return p.outline(OUT).spr(); },
+  icoCore: () => { const p = new Px(16, 16); p.ell(5, 6, 3.6, 3.6, '#ff3344'); p.ell(11, 6, 3.6, 3.6, '#c81a34'); p.poly([[1, 7], [15, 7], [8, 15]], '#ff3344'); p.r(4, 4, 2, 2, '#ffb0b8'); p.r(2, 8, 12, 1, '#29f0ff'); return p.outline(OUT).spr(); },
+  icoDeck: () => { const p = new Px(16, 16); p.r(2, 3, 12, 8, '#14502e'); p.r(3, 4, 10, 6, '#07180e'); p.r(4, 5, 5, 1, '#39ff88'); p.r(4, 7, 7, 1, '#39ff88'); p.r(1, 12, 14, 2, '#5a6488'); p.r(3, 12, 8, 1, '#c8d0e8'); return p.outline(OUT).spr(); },
+  icoLegend: () => { const p = new Px(16, 16); p.poly([[8, 1], [10, 6], [15, 6], [11, 9], [13, 15], [8, 11], [3, 15], [5, 9], [1, 6], [6, 6]], '#ffe14d'); p.poly([[8, 1], [8, 11], [3, 15], [5, 9], [1, 6], [6, 6]], '#fff4b0'); return p.outline(OUT).spr(); },
+  // quickhacks
+  hkFreeze: () => { const p = new Px(16, 16); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.line(8 - Math.cos(a) * 6, 8 - Math.sin(a) * 6, 8 + Math.cos(a) * 6, 8 + Math.sin(a) * 6, '#a8fbff', 1); } p.ell(8, 8, 3, 3, '#29f0ff'); p.r(7, 7, 2, 2, '#ffffff'); return p.outline(OUT).spr(); },
+  hkHijack: () => { const p = new Px(16, 16); p.ell(8, 7, 6, 5.5, '#9a4dff'); p.r(5, 11, 6, 3, '#7a3ad0'); p.r(4, 5, 3, 3, '#07050f'); p.r(9, 5, 3, 3, '#07050f'); p.r(5, 6, 1, 1, '#ffffff'); p.r(10, 6, 1, 1, '#ffffff'); p.line(1, 1, 5, 3, '#d1a8ff', 1); p.line(15, 1, 11, 3, '#d1a8ff', 1); return p.outline(OUT).spr(); },
+  hkBurn: () => { const p = new Px(16, 16); p.poly([[8, 0], [13, 7], [13, 12], [9, 15], [6, 15], [3, 12], [3, 7], [6, 8]], '#ff5a1f'); p.poly([[8, 5], [11, 10], [9, 14], [6, 14], [5, 11]], '#ffe14d'); return p.outline(OUT).spr(); },
+};
+
 function initSprites() {
-  for (const [name, def] of Object.entries(SPRITE_DEFS)) SPR[name] = buildSprite(name, def);
+  for (const [name, fn] of Object.entries(PAINT)) SPR[name] = fn();
 }
 
-function drawSprite(ctx, spr, x, y, flash = false) {
-  ctx.drawImage(flash ? spr.flash : spr.img, Math.round(x - spr.w / 2), Math.round(y - spr.h / 2));
-}
+// first frame helper (some systems only need a still)
+const still = (s) => (Array.isArray(s) ? s[0] : s);
