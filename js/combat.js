@@ -121,7 +121,7 @@ const Combat = {
   onEnemyKilled(e) {
     const st = this.stats, p = this.player;
     this.combo++; this.comboT = 3;
-    if (this.combo % 10 === 0) { Sound.sfx('chain'); this.texts.push({ x: e.x, y: e.y - 20, text: `CHAIN ${this.combo}`, life: 0.8, max: 0.8, color: '#ff2a8a', big: true }); }
+    if (this.combo % 10 === 0) { Sound.sfx('chain'); this.texts.push({ x: e.x, y: e.y - 20, text: `CHAIN ${this.combo}`, life: 0.8, max: 0.8, color: '#ffa27a', big: true }); }
     const k = e.elite ? 3 : 1;
     p.en = Math.min(st.maxEn, p.en + 7 * k); p.ram = Math.min(st.maxRam, p.ram + 0.4 * k);
     const n = e.shards * st.shardMult;

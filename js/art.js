@@ -385,9 +385,9 @@ function facing(a) {
 }
 
 const HUMANS = {
-  lumen: { coat: '#24305e', coatD: '#141a38', coatL: '#4a62a8', long: true, pants: '#1a1428', boots: '#0e1424', bootGlow: '#29f0ff', skin: '#f0c4a4', hair: '#191428', streak: '#29f0ff', style: 'short', visor: '#29f0ff', scarf: '#ff2a8a', glove: '#3a4a7a', accent: '#29f0ff', pack: '#e89a3a', packL: '#29f0ff' },
+  lumen: { coat: '#565c48', coatD: '#33382b', coatL: '#858b6c', long: true, pants: '#24221c', boots: '#15130f', bootGlow: '#e8dfc4', skin: '#e8b898', hair: '#26211c', style: 'short', visor: '#29f0ff', scarf: '#ff5a26', glove: '#3a372e', accent: '#e8dfc4', pack: '#e6dcc0', packL: '#ff5a26' },
   hound: { coat: '#2a1a26', coatD: '#140a14', coatL: '#6a3a44', long: true, pants: '#120c16', boots: '#0c080e', bootGlow: '#ff3344', skin: '#b8a4a8', hair: '#3a3440', streak: '#ff3344', style: 'short', visor: '#ff3344', scarf: '#5a1420', glove: '#8a90a8', accent: '#ff3344', pads: '#8a90a8', antenna: '#ff3344' },
-  moth: { coat: '#4a3470', coatL: '#8a68c0', long: true, pants: '#1c1630', skin: '#d8a084', hair: '#b8a0d8', style: 'short', visor: '#ffd84a', accent: '#d1a8ff', scarf: '#2a1f4a' },
+  moth: { coat: '#5a4c62', coatL: '#8f7e98', long: true, pants: '#26222a', skin: '#d8a084', hair: '#c4b4cc', style: 'short', visor: '#ffd84a', accent: '#d8c4e0', scarf: '#332a38' },
   doc: { coat: '#d8dce8', coatD: '#8a90a8', coatL: '#ffffff', long: true, pants: '#2a3a4a', skin: '#d8a888', hair: '#9aa0b0', style: 'bald', beard: '#c8ccd8', visor: '#39ff88', accent: '#39ff88', glove: '#39a878' },
   bori: { kid: true, coat: '#f0b830', coatL: '#ffe070', pants: '#4a5a8a', boots: '#d84a4a', skin: '#f8d0b0', hair: '#5a3420', style: 'bob', blush: true },
   rivet: { coat: '#b85a2a', coatL: '#e88a4a', pants: '#3a3040', skin: '#8a5a44', hair: '#e84a3a', style: 'spiky', visor: '#ff8a1f', apron: '#4a3a30', glove: '#e8c84a', bulk: 1 },

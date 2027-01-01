@@ -246,7 +246,8 @@ function wrapText(str, maxW, size = 12, bold = false) {
   wrapCache.set(key, lines);
   return lines;
 }
-function clearTextCaches() { measureCache.clear(); wrapCache.clear(); }
+// also forgets pictures with baked lettering (they are painted again on demand)
+function clearTextCaches() { measureCache.clear(); wrapCache.clear(); BAKED.clear(); for (const k in ART) delete ART[k]; }
 
 // `chars` reveals the text typewriter-style without re-wrapping it on every
 // letter (words never jump to the next line half-way through).

@@ -165,10 +165,15 @@ const MAPS = {
 
 // how each sector feels: colours, ambient darkness and weather
 const THEME = {
-  alley:   { amb: '#ab9ce0', floor: '#2a2346', floor2: '#352c56', line: '#443868', wall: '#1a1430', wallT: '#2c2348', neonA: '#ff2a8a', neonB: '#29f0ff', bossAmb: '#a898dc' },
-  data:    { amb: '#7ab8a8', floor: '#123029', floor2: '#183c33', line: '#235a4a', wall: '#0c1f1c', wallT: '#1a3c36', neonA: '#39ff88', neonB: '#29f0ff', bossAmb: '#86c4b4' },
-  heights: { amb: '#b4a4cc', floor: '#3f3458', floor2: '#4b4066', line: '#64558a', wall: '#4a3f64', wallT: '#7a6c98', neonA: '#ff8fc8', neonB: '#ffe14d', bossAmb: '#bcaed4' },
-  archive: { amb: '#7a82c8', floor: '#232a46', floor2: '#2c3454', line: '#3c4572', wall: '#121628', wallT: '#242b4a', neonA: '#9a4dff', neonB: '#ffe9a8', bossAmb: '#959cd8' },
-  tower:   { amb: '#b48c78', floor: '#352a2e', floor2: '#413236', line: '#5a443e', wall: '#241a1e', wallT: '#443234', neonA: '#ff8a1f', neonB: '#9a4dff', bossAmb: '#bc9684' },
-  core:    { amb: '#b87caa', floor: '#1a0d20', floor2: '#22102c', line: '#5a1a46', wall: '#1a0820', wallT: '#4a1640', neonA: '#ff3344', neonB: '#29f0ff', bossAmb: '#b478a6' },
+  // wet concrete and green roof paint under sodium lamps
+  alley:   { amb: '#a9a596', floor: '#3b3d39', floor2: '#4a4b44', line: '#5f5e53', wall: '#2c2a24', wallT: '#3a7257', neonA: '#ff5a26', neonB: '#ffd9a0', bossAmb: '#b0a894' },
+  // cold server halls
+  data:    { amb: '#8aa898', floor: '#1c2a25', floor2: '#24352e', line: '#38503f', wall: '#121c18', wallT: '#2a3f36', neonA: '#7ee08a', neonB: '#e8f0c8', bossAmb: '#94b2a2' },
+  // ivory and brass: too clean to be true
+  heights: { amb: '#c0ae98', floor: '#50483e', floor2: '#5e5549', line: '#7c6e58', wall: '#685c4c', wallT: '#a4957c', neonA: '#ff8fb0', neonB: '#ffe0a0', bossAmb: '#c8b8a4' },
+  // a slate vault with reading lamps
+  archive: { amb: '#9490a0', floor: '#2b2b31', floor2: '#35353c', line: '#46454e', wall: '#18181c', wallT: '#33333b', neonA: '#a88ad8', neonB: '#ffe3a8', bossAmb: '#a8a2b4' },
+  tower:   { amb: '#b8967c', floor: '#38302a', floor2: '#443a32', line: '#5e4e40', wall: '#261f1a', wallT: '#48392f', neonA: '#ff8a2a', neonB: '#ffd9a0', bossAmb: '#c09e84' },
+  // the inside of the machine: iron oxide and bone
+  core:    { amb: '#c09084', floor: '#1e1110', floor2: '#281715', line: '#5c2620', wall: '#1c0d0c', wallT: '#4c2019', neonA: '#ff3a22', neonB: '#f4e6cc', bossAmb: '#bc8c80' },
 };

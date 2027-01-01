@@ -15,7 +15,6 @@ const WAVES_PER_STAGE = 3;
 const INTRO_DUR = 4.6;
 const ADAPT_WEIGHT = 0.5;             // how strongly Nexus adapts to the build
 const ADAPT_MAX = 8;
-const BOSS_HP = 0.85;
 const newRun = () => ({ implants: {}, load: 0, shards: 0, repairs: 0, freed: 0, memories: [], weapons: { pulse: 1 }, weapon: 'pulse', quests: {}, bonus: 0, boost: 0 });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -245,9 +244,11 @@ const Game = Object.assign({
   },
   beginBossIntro() {
     this.banner = null; this.introT = 0; this.introSting = false;
-    this.boss = new BOSS_TYPES[this.stage.boss](); this.boss.scaleHp(this.threat * BOSS_HP * (1 - this.mercy())); this.enemies.push(this.boss);
+    this.boss = new BOSS_TYPES[this.stage.boss](); this.boss.scaleHp(this.bossThreat() * (1 - this.mercy())); this.enemies.push(this.boss);
     this.setPhase('bossIntro'); Sound.music(this.stage.bossMusic); Sound.setIntensity(1);
   },
+  // boss health follows what the build does to ONE target (see estimateBossPower)
+  bossThreat() { const power = estimateBossPower(this.stats, this.run.load, this.run.weapons) / BASE_BOSS_POWER; return this.stage.hpMul * Math.min(ADAPT_MAX, 1 + ADAPT_WEIGHT * Math.max(0, power - 1)) * diff().hp; },
   // every lost attempt at the same boss leaves it a little more damaged
   mercy() { const c = Save.data.run; return c && c.at === 'boss' && c.stage === this.stageIndex ? Math.min(0.42, (c.tries || 0) * 0.07) : 0; },
   endBossIntro() { this.boss.beginFight(); this.setPhase('boss'); this.cam.z = 1; this.showBanner('ENGAGE', '', 1, true); Sound.sfx('select'); Input.flush(); },

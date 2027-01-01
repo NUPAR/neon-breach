@@ -287,3 +287,21 @@ function estimatePower(st, load) {
   return dps * (1 + extra) * loadDamageBonus(load, st);
 }
 const BASE_POWER = estimatePower(baseStats(), 0);
+
+// The same question for a boss fight: one target, nothing to chain to. Effects
+// that only trigger on a kill do not count; weapon levels, heavy weapons fed by
+// the energy bar and hacks do. Boss health follows this, so that a build made
+// for crowds does not turn every boss into a sponge.
+function estimateBossPower(st, load, weapons) {
+  const crit = 1 + st.crit * (st.critMult - 1), lv = weapons.pulse || 1, heavies = ['scatter', 'rail', 'smart'].reduce((n, id) => n + (weapons[id] || 0), 0);
+  const spread = (1 + (st.shots - 1) * 0.6) * shotDamageFactor(st.shots), zero = st.zeroDay ? (6 * spread + 6) / 7 : spread;
+  let dps = crit * zero * (1 + 0.15 * (lv - 1)) * (st.homing > 0 ? 1.08 : 1) / st.fireInterval;
+  if (heavies) dps += st.enRegen * 0.32 * (1 + 0.06 * heavies) * st.heavy * crit;
+  dps += st.drones * 0.8;
+  if (st.bomb) dps += 4 / (1.2 + st.fireInterval / (st.bomb * st.shots));
+  if (st.critBlast) dps += st.critBlast * st.crit / st.fireInterval * 0.5;
+  const burn = Math.min(1, st.hackTime * 3.4 * st.ramRegen / 4);
+  dps = (dps + 2.5 * burn) * (1 + st.hackVuln * burn);
+  return st.dmg * dps * loadDamageBonus(load, st);
+}
+const BASE_BOSS_POWER = estimateBossPower(baseStats(), 0, { pulse: 1 });

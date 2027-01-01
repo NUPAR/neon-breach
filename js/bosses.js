@@ -113,7 +113,7 @@ class Boss extends Enemy {
 // ---------------------------------------------------------------------------
 class GuardMech extends Boss {
   constructor() {
-    super(ARENA.cx, ARENA.y0 - 90, { hp: 330, r: 27, sh: 34, score: 5000, shards: 30, sprite: 'guard', colors: ['#5a6488', '#ff3344', '#ffe14d', '#ff8a1f'] }, 'GUARD MK-1', 'guard');
+    super(ARENA.cx, ARENA.y0 - 90, { hp: 315, r: 27, sh: 34, score: 5000, shards: 30, sprite: 'guard', colors: ['#5a6488', '#ff3344', '#ffe14d', '#ff8a1f'] }, 'GUARD MK-1', 'guard');
     this.cycle = ['burst', 'aimed', 'charge', 'mortars', 'stomp', 'charge', 'aimed'];
     this.dir = 0;
     this.homeY = ARENA.y0 + 62;
@@ -153,7 +153,7 @@ class GuardMech extends Boss {
           this.muzzle = { x: side, t: 0.06 };
           Sound.sfx('enemyShot');
           this.shotT = 0.26;
-          if (++this.count >= 6) this.rest(0.9);
+          if (++this.count >= 5) this.rest(0.9);
         }
         break;
       case 'mortars':
@@ -219,12 +219,12 @@ class GuardMech extends Boss {
 // ---------------------------------------------------------------------------
 class ServerCore extends Boss {
   constructor() {
-    super(ARENA.cx, ARENA.cy - 26, { hp: 420, r: 30, score: 8000, shards: 40, colors: ['#39ff88', '#b0ffcf', '#5a6488', '#ffffff'] }, 'CORE.AI', 'core');
+    super(ARENA.cx, ARENA.cy - 26, { hp: 335, r: 30, score: 8000, shards: 40, colors: ['#39ff88', '#b0ffcf', '#6a6650', '#ffffff'] }, 'CORE.AI', 'core');
     this.cycle = ['spiral', 'summon', 'beam', 'purge', 'nova', 'spiral', 'beam', 'purge'];
     this.spin = 0; this.spinDir = 1; this.nodeSpin = 0; this.appear = 0; this.formed = false;
   }
   get enraged() { return this.ratio < 0.5; }
-  still() { if (!this._s) { const p = new Px(64, 64); p.ell(32, 32, 30, 30, '#2a2f4a'); p.ell(32, 32, 18, 18, '#39ff88'); p.ell(32, 32, 8, 8, '#ffffff'); this._s = p.spr(); } return this._s; }
+  still() { if (!this._s) { const p = new Px(64, 64); p.ell(32, 32, 30, 30, '#3a392f'); p.ell(32, 32, 18, 18, '#39ff88'); p.ell(32, 32, 8, 8, '#ffffff'); this._s = p.spr(); } return this._s; }
   introUpdate(dt, game, t) {
     this.nodeSpin += dt * 3;
     this.appear = clamp(t / 1.8, 0, 1);
@@ -255,26 +255,26 @@ class ServerCore extends Boss {
       case 'spiral':
         if (this.shotT <= 0) {
           const arms = e ? 4 : 3;
-          for (let k = 0; k < arms; k++) game.fireEnemyBullet(this.x, this.y, this.spin + (k / arms) * TAU, 56, { color: '#39ff88' });
-          this.spin += 0.22 * this.spinDir;
-          this.shotT = 0.1;
+          for (let k = 0; k < arms; k++) game.fireEnemyBullet(this.x, this.y, this.spin + (k / arms) * TAU, 56, { color: '#ffb63d' });
+          this.spin += 0.24 * this.spinDir;
+          this.shotT = e ? 0.1 : 0.12;
           if (this.count++ % 3 === 0) Sound.sfx('enemyShot');
         }
         if (this.stateT <= 0) this.rest(0.9);
         break;
       case 'nova':
         if (this.shotT <= 0) {
-          this.ring(game, 24, 52, this.count % 2 ? Math.PI / 24 : 0, { kind: 'big', r: 5, color: '#39ff88' });
+          this.ring(game, 24, 52, this.count % 2 ? Math.PI / 24 : 0, { kind: 'big', r: 5, color: '#ffb63d' });
           Sound.sfx('enemyShot');
           this.shotT = 0.6;
-          if (++this.count >= (e ? 4 : 3)) this.rest(0.9);
+          if (++this.count >= 4) this.rest(0.8);
         }
         break;
       case 'purge': { // every other memory block is erased; stand in the ones left
         if (this.shotT <= 0) {
           const n = e ? 10 : 8, w = ARENA.w / n, odd = this.count % 2;
           const horiz = e && this.count % 4 > 1;
-          if (horiz) { const m = 6, h = ARENA.h / m; for (let i = 0; i < m; i++) if (i % 2 === odd) game.zones.push({ x: ARENA.x0, y: ARENA.y0 + i * h, w: ARENA.w, h, t: 1.05, max: 1.05, color: '#39ff88' }); } else for (let i = 0; i < n; i++) if (i % 2 === odd) game.zones.push({ x: ARENA.x0 + i * w, y: ARENA.y0, w, h: ARENA.h, t: 1.05, max: 1.05, color: '#39ff88' });
+          if (horiz) { const m = 6, h = ARENA.h / m; for (let i = 0; i < m; i++) if (i % 2 === odd) game.zones.push({ x: ARENA.x0, y: ARENA.y0 + i * h, w: ARENA.w, h, t: 1.05, max: 1.05, color: '#ffb63d' }); } else for (let i = 0; i < n; i++) if (i % 2 === odd) game.zones.push({ x: ARENA.x0 + i * w, y: ARENA.y0, w, h: ARENA.h, t: 1.05, max: 1.05, color: '#ffb63d' });
           Sound.sfx('lock');
           this.shotT = e ? 1.15 : 1.35;
           if (++this.count >= 4) this.rest(1.5);
@@ -286,7 +286,7 @@ class ServerCore extends Boss {
         this.rest(1.3);
         break;
       case 'beamCharge':
-        if (this.stateT <= 0) { this.state = 'beamFire'; this.stateT = 3.4; this.beamOn = true; Sound.sfx('beam'); game.addShake(2); }
+        if (this.stateT <= 0) { this.state = 'beamFire'; this.stateT = 3; this.beamOn = true; Sound.sfx('beam'); game.addShake(2); }
         break;
       case 'beamFire':
         this.updateBeams(dt, game, (e ? 0.95 : 0.72) * this.spinDir);
@@ -300,7 +300,7 @@ class ServerCore extends Boss {
     const x = this.x, y = this.y;
     if (!this.formed) {
       if (Math.floor(time * 20) % 2) pxRing(ctx, x, y, 32, '#39ff88');
-      pxCircle(ctx, x, y, this.appear * 30, '#1a2236');
+      pxCircle(ctx, x, y, this.appear * 30, '#24241d');
       pxCircle(ctx, x, y, this.appear * 16, '#1a6a3a');
       return;
     }
@@ -308,23 +308,23 @@ class ServerCore extends Boss {
     const hot = this.enraged ? '#ff3344' : '#39ff88', light = this.enraged ? '#ff9aa8' : '#b0ffcf', dark = this.enraged ? '#7a1420' : '#146a3a';
     drawShadow(ctx, x, y + 38, 34, 9, 0.5);
     // cables up to the ceiling
-    for (const o of [-20, -8, 8, 20]) pxLine(ctx, x + o, y - 24, x + o * 1.7, ARENA.y0, '#141a2a', 3);
-    pxCircle(ctx, x, y, 33, C('#07050f'));
-    pxCircle(ctx, x, y, 31, C('#2a3048'));
-    pxCircle(ctx, x - 1, y - 2, 28, C('#3a4260'));
-    pxCircle(ctx, x, y, 25, C('#1c2238'));
+    for (const o of [-20, -8, 8, 20]) pxLine(ctx, x + o, y - 24, x + o * 1.7, ARENA.y0, '#14140f', 3);
+    pxCircle(ctx, x, y, 33, C('#0b0a08'));
+    pxCircle(ctx, x, y, 31, C('#3b3a30'));
+    pxCircle(ctx, x - 1, y - 2, 28, C('#55523f'));
+    pxCircle(ctx, x, y, 25, C('#201f19'));
     // armour plates
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; pxLine(ctx, x + Math.cos(a) * 25, y + Math.sin(a) * 25, x + Math.cos(a) * 32, y + Math.sin(a) * 32, C('#07050f'), 2); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; pxLine(ctx, x + Math.cos(a) * 25, y + Math.sin(a) * 25, x + Math.cos(a) * 32, y + Math.sin(a) * 32, C('#0b0a08'), 2); }
     pxRing(ctx, x, y, 23, C(dark)); pxRing(ctx, x, y, 22, C(hot));
     for (let i = 0; i < 6; i++) {
       const a = this.nodeSpin + (i / 6) * TAU, nx = x + Math.cos(a) * 28, ny = y + Math.sin(a) * 28;
-      pxCircle(ctx, nx, ny, 4, C('#07050f')); pxCircle(ctx, nx, ny, 3, C(Math.floor(time * 6 + i) % 3 ? hot : '#ffffff'));
+      pxCircle(ctx, nx, ny, 4, C('#0b0a08')); pxCircle(ctx, nx, ny, 3, C(Math.floor(time * 6 + i) % 3 ? hot : '#ffffff'));
     }
     for (let i = 0; i < 12; i++) { const a = -this.nodeSpin * 0.6 + (i / 12) * TAU; if (i % 3) pxRect(ctx, x + Math.cos(a) * 18 - 1, y + Math.sin(a) * 18 - 1, 2, 2, C(hot)); }
     const pulse = 12 + (Math.sin(time * 6) > 0 ? 1 : 0);
-    pxCircle(ctx, x, y, 15, C('#07050f')); pxCircle(ctx, x, y, pulse, C(hot)); pxCircle(ctx, x - 1, y - 1, 8, C(light));
+    pxCircle(ctx, x, y, 15, C('#0b0a08')); pxCircle(ctx, x, y, pulse, C(hot)); pxCircle(ctx, x - 1, y - 1, 8, C(light));
     const a = this.eye || Math.PI / 2;
-    pxCircle(ctx, x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4, C('#07050f')); pxRect(ctx, x + Math.cos(a) * 5 - 2, y + Math.sin(a) * 5 - 3, 2, 2, '#ffffff');
+    pxCircle(ctx, x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4, C('#0b0a08')); pxRect(ctx, x + Math.cos(a) * 5 - 2, y + Math.sin(a) * 5 - 3, 2, 2, '#ffffff');
   }
   glowBeams(ctx) { super.glowBeams(ctx); if (this.formed) glow(ctx, this.x, this.y, this.enraged ? '#ff3344' : '#39ff88', 60, 0.35); }
   lights(out) { out.push({ x: this.x, y: this.y, r: 170, c: this.enraged ? '#ff8a90' : '#a0ffc8', a: 0.7 }); }
@@ -337,7 +337,7 @@ class ServerCore extends Boss {
 // ---------------------------------------------------------------------------
 class Mira extends Boss {
   constructor() {
-    super(ARENA.cx, ARENA.y0 - 60, { hp: 450, r: 17, score: 15000, shards: 45, sprite: 'mira', colors: ['#ff8fc8', '#ff2a8a', '#29f0ff', '#ffffff'] }, 'MIRA', 'mira');
+    super(ARENA.cx, ARENA.y0 - 60, { hp: 298, r: 17, score: 15000, shards: 45, sprite: 'mira', colors: ['#ff8fc8', '#ff2a8a', '#29f0ff', '#ffffff'] }, 'MIRA', 'mira');
     this.cycles = {
       1: ['hearts', 'spot', 'fan', 'hearts', 'dance', 'summon', 'spot'],
       2: ['broadcast', 'hearts', 'shuffle', 'spot', 'fan', 'dance', 'hearts', 'summon', 'shuffle'],
@@ -409,10 +409,10 @@ class Mira extends Boss {
       case 'hearts':
         if (this.shotT <= 0) {
           this.heartBurst(game, this, two ? 32 : 28, 58, '#ff8fc8');
-          for (const d of this.decoys) this.heartBurst(game, d, 14, 50, '#d1a8ff');
+          for (const d of this.decoys) this.heartBurst(game, d, 10, 48, '#d1a8ff');
           Sound.sfx('enemyShot');
-          this.shotT = 0.8;
-          if (++this.count >= (two ? 3 : 2)) this.rest(0.8);
+          this.shotT = two ? 1 : 0.9;
+          if (++this.count >= (two ? 3 : 2)) this.rest(0.9);
         }
         break;
       case 'spot':
@@ -438,8 +438,8 @@ class Mira extends Boss {
           for (const o of two ? this.origins() : [this]) for (let i = 0; i < (o === this ? n : 7); i++) game.fireEnemyBullet(o.x, o.y - 6, off + (i / (o === this ? n : 7)) * TAU, 66, { kind: 'heart', r: 5, color: o === this ? '#ff8fc8' : '#d1a8ff' });
           game.waves.push({ x: this.x, y: this.y + 20, r: 12, v: 150, max: 360, color: '#ff8fc8' });
           Sound.sfx('charge');
-          this.shotT = 1.1;
-          if (++this.count >= (two ? 5 : 4)) this.rest(1);
+          this.shotT = two ? 1.35 : 1.2;
+          if (++this.count >= 4) this.rest(1.1);
         }
         break;
       case 'broadcast': // scrolling ad-banner walls with a gap you have to find
@@ -504,7 +504,7 @@ class Mira extends Boss {
 // ---------------------------------------------------------------------------
 class Hound extends Boss {
   constructor() {
-    super(ARENA.x0 - 20, ARENA.y1 - 50, { hp: 365, r: 11, sh: 10, score: 16000, shards: 45, human: 'hound', colors: ['#ff6a4a', '#ff3344', '#5a6488', '#ffffff'] }, 'HOUND', 'hound');
+    super(ARENA.x0 - 20, ARENA.y1 - 50, { hp: 248, r: 11, sh: 10, score: 16000, shards: 45, human: 'hound', colors: ['#ff6a4a', '#ff3344', '#5a6488', '#ffffff'] }, 'HOUND', 'hound');
     this.cycles = {
       1: ['volley', 'dash', 'mirror', 'drones', 'dash'],
       2: ['mirror', 'dash', 'drones', 'volley', 'dash', 'mirror'],
@@ -537,17 +537,17 @@ class Hound extends Boss {
   // one shot of the weapon the player is holding right now
   mirrorShot(game) {
     const p = game.player, id = p.weapon;
-    if (id === 'scatter') { this.fan(game, this.x, this.y, 11, 1, 130, { color: '#ff8a1f', life: 0.85 }); Sound.sfx('scatter'); return 0.75; }
+    if (id === 'scatter') { this.fan(game, this.x, this.y, 9, 1, 120, { color: '#ff8a1f', life: 0.85 }); Sound.sfx('scatter'); return 0.75; }
     if (id === 'rail') {
       const a = angleTo(this.x, this.y, p.x, p.y);
       for (let i = 0; i < 9; i++) game.fireEnemyBullet(this.x + Math.cos(a) * i * 14, this.y + Math.sin(a) * i * 14, a, 260, { kind: 'fast', r: 3, color: '#ff3344' });
       Sound.sfx('rail'); return 0.8;
     }
     if (id === 'smart') { for (const o of [-0.7, 0, 0.7]) game.fireEnemyBullet(this.x, this.y, angleTo(this.x, this.y, p.x, p.y) + o, 66, { kind: 'missile', r: 4, homing: true, turn: 1.7, speed: 66 * K, life: 3.6, shootable: true }); Sound.sfx('smart'); return 1; }
-    const n = clamp(game.stats.shots + 2, 3, 7);
+    const n = clamp(game.stats.shots + 1, 3, 5);
     this.fan(game, this.x, this.y, n, 0.15 * n, 106, { kind: 'fast', r: 3, color: '#ff6a4a' });
     Sound.sfx('laser');
-    return Math.max(0.24, game.stats.fireInterval * 2.5);
+    return Math.max(0.36, game.stats.fireInterval * 3);
   }
   think(dt, game) {
     const p = game.player;
@@ -557,7 +557,7 @@ class Hound extends Boss {
     for (const d of this.drones) { // drones orbit her and snipe
       d.a += dt * 2.4;
       d.x = this.x + Math.cos(d.a) * 28; d.y = this.y - 8 + Math.sin(d.a) * 24;
-      if ((d.cd -= dt) <= 0) { d.cd = 1.3; game.fireEnemyBullet(d.x, d.y, angleTo(d.x, d.y, p.x, p.y), 74, { color: '#ff6a4a' }); }
+      if ((d.cd -= dt) <= 0) { d.cd = 1.8; game.fireEnemyBullet(d.x, d.y, angleTo(d.x, d.y, p.x, p.y), 74, { color: '#ff6a4a' }); }
     }
     if ((this.droneT = (this.droneT || 0) - dt) <= 0) this.drones = [];
     if (!['windup', 'dash', 'crash'].includes(this.state)) {
@@ -578,7 +578,7 @@ class Hound extends Boss {
         if (this.stateT <= 0) {
           this.nextPattern(this.cycles[this.phase]);
           if (this.state === 'dash') { this.state = 'windup'; this.stateT = 0.55; Sound.sfx('charge'); }
-          if (this.state === 'mirror') { this.shotT = 0.45; this.flash = 0.12; game.texts.push({ x: this.x, y: this.y - 34, text: 'COPY', life: 0.7, max: 0.7, color: '#ff6a4a', big: true }); Sound.sfx('swap'); }
+          if (this.state === 'mirror') { this.shotT = 0.6; this.flash = 0.12; game.texts.push({ x: this.x, y: this.y - 34, text: 'COPY', life: 0.7, max: 0.7, color: '#ff6a4a', big: true }); Sound.sfx('swap'); }
           if (this.state === 'overload') {
             this.stateT = 4.5;
             game.flash('#ff2a8a', 0.3);
@@ -588,7 +588,7 @@ class Hound extends Boss {
         }
         break;
       case 'volley':
-        if (this.shotT <= 0) { this.fan(game, this.x, this.y, 5, 0.6, 100, { color: '#ff6a4a' }); Sound.sfx('enemyShot'); this.shotT = 0.38; if (++this.count >= 4) this.rest(0.9); }
+        if (this.shotT <= 0) { this.fan(game, this.x, this.y, 5, 0.6, 100, { color: '#ff6a4a' }); Sound.sfx('enemyShot'); this.shotT = 0.42; if (++this.count >= 4) this.rest(0.9); }
         break;
       case 'mirror':
         if (this.shotT <= 0) { this.shotT = this.mirrorShot(game); if (++this.count >= (this.shotT > 0.5 ? 3 : 4)) this.rest(1); }
@@ -600,10 +600,10 @@ class Hound extends Boss {
         break;
       case 'dash':
         this.vx = Math.cos(this.dir) * 490; this.vy = Math.sin(this.dir) * 490;
-        if (dist2(this.x, this.y, this.lastNode.x, this.lastNode.y) > 170) { this.lastNode = { x: this.x, y: this.y }; this.trail.push({ x: this.x, y: this.y, a: this.dir, t: 0.4 }); }
+        if (dist2(this.x, this.y, this.lastNode.x, this.lastNode.y) > 480) { this.lastNode = { x: this.x, y: this.y }; this.trail.push({ x: this.x, y: this.y, a: this.dir, t: 0.4 }); }
         if (this.atWall(dt) || this.stateT <= 0) {
           this.vx = this.vy = 0; this.count++;
-          if (this.count < (this.phase >= 2 ? 3 : 2)) { this.state = 'windup'; this.stateT = 0.38; } else this.rest(0.6);
+          if (this.count < (this.phase === 3 ? 3 : 2)) { this.state = 'windup'; this.stateT = 0.45; } else this.rest(0.9);
         }
         break;
       case 'drones':
@@ -660,10 +660,10 @@ class Hound extends Boss {
 // ---------------------------------------------------------------------------
 class Gunship extends Boss {
   constructor() {
-    super(ARENA.x1 + 90, ARENA.y0 + 20, { hp: 540, r: 30, hover: 0, score: 18000, shards: 50, sprite: 'gunship', colors: ['#5a6488', '#ff2a8a', '#29f0ff', '#ff8a1f'] }, 'HAVOC GUNSHIP', 'gunship');
+    super(ARENA.x1 + 90, ARENA.y0 + 20, { hp: 430, r: 30, hover: 0, score: 18000, shards: 50, sprite: 'gunship', colors: ['#5a6488', '#ff2a8a', '#29f0ff', '#ff8a1f'] }, 'HAVOC GUNSHIP', 'gunship');
     this.cycles = {
-      1: ['gatling', 'fan', 'bombs', 'gatling', 'fan'],
-      2: ['gatling', 'missiles', 'bombs', 'fan', 'drop', 'missiles'],
+      1: ['gatling', 'fan', 'bombs', 'missiles', 'gatling', 'fan'],
+      2: ['gatling', 'missiles', 'bombs', 'fan', 'spiral', 'drop', 'missiles'],
       3: ['spiral', 'missiles', 'bombs', 'gatling', 'fan', 'spiral', 'drop'],
     };
     this.rotor = 0; this.side = 1; this.spin = 0; this.light = 0;
@@ -690,9 +690,11 @@ class Gunship extends Boss {
       if (this.shotT <= 0) {
         this.shotT = 0.13;
         for (const yy of [0.32, 0.6, 0.88]) if (Math.random() < 0.72) game.zones.push({ x: this.x + rand(-16, 16), y: ARENA.y0 + ARENA.h * yy + rand(-14, 14), r: 25, t: 0.85, max: 0.85, color: '#ff8a1f', boom: true });
+        // from phase 2 the run also drags a curtain of fire behind it
+        if (ph >= 2 && (fast || this.count % 2)) game.fireEnemyBullet(this.x, this.y + 24, Math.PI / 2, 58, { color: '#ff2a8a' });
         if (this.count++ % 3 === 0) Sound.sfx('lock');
       }
-      if ((this.runDir > 0 && this.x > ARENA.x1 - 50) || (this.runDir < 0 && this.x < ARENA.x0 + 50)) this.rest(1.2);
+      if ((this.runDir > 0 && this.x > ARENA.x1 - 50) || (this.runDir < 0 && this.x < ARENA.x0 + 50)) this.rest(0.9);
       return;
     }
     if (this.state !== 'spiral') this.seek(ARENA.cx + Math.sin(this.t * 0.5) * 165, ARENA.y0 + 54 + Math.sin(this.t * 1.1) * 14 + (fast ? 16 : 0), fast ? 82 : 58, 1.2, dt); else { this.vx *= 0.9; this.vy *= 0.9; }
@@ -700,8 +702,8 @@ class Gunship extends Boss {
       case 'idle':
         if (this.stateT <= 0) {
           this.nextPattern(this.cycles[ph]);
-          if (this.state === 'gatling') this.stateT = 2.3;
-          if (this.state === 'spiral') this.stateT = 3.8;
+          if (this.state === 'gatling') this.stateT = 2.4;
+          if (this.state === 'spiral') this.stateT = fast ? 3.8 : 2.6;
           if (this.state === 'bombs') { this.runDir = this.x < ARENA.cx ? 1 : -1; Sound.sfx('alarm'); }
         }
         break;
@@ -709,15 +711,17 @@ class Gunship extends Boss {
         if (this.shotT <= 0) {
           this.side *= -1;
           const gx = this.x + this.side * 34, gy = this.y + 16;
-          game.fireEnemyBullet(gx, gy, angleTo(gx, gy, p.x, p.y) + rand(-0.12, 0.12), fast ? 115 : 98, { color: '#ff8a1f' });
+          // one barrel aims at the courier, the other ahead of them: circling is not enough, turn back or dash
+          const v = [102, 108, 116][ph - 1], lead = this.side > 0 && p.moving ? 0.8 * dist(gx, gy, p.x, p.y) / (v * game.stage.bulletMul * diff().bullet) * game.stats.speed : 0;
+          game.fireEnemyBullet(gx, gy, angleTo(gx, gy, clamp(p.x + p.lastMove.x * lead, ARENA.x0, ARENA.x1), clamp(p.y + p.lastMove.y * lead, ARENA.y0, ARENA.y1)) + rand(-0.12, 0.12), v, { color: this.side > 0 ? '#ffd23f' : '#ff8a1f' });
           this.muz = this.side;
           if (this.count++ % 2 === 0) Sound.sfx('enemyShot');
-          this.shotT = fast ? 0.07 : 0.09;
+          this.shotT = [0.085, 0.078, 0.07][ph - 1];
         }
-        if (this.stateT <= 0) { this.muz = 0; this.rest(0.8); }
+        if (this.stateT <= 0) { this.muz = 0; this.rest(0.5); }
         break;
       case 'fan':
-        if (this.shotT <= 0) { this.fan(game, this.x, this.y + 30, fast ? 11 : 7, 1.2, 72); Sound.sfx('enemyShot'); this.shotT = 0.5; if (++this.count >= 3) this.rest(0.9); }
+        if (this.shotT <= 0) { this.fan(game, this.x, this.y + 30, (fast ? 11 : 9) - this.count % 2, 1.3, 76); Sound.sfx('enemyShot'); this.shotT = 0.46; if (++this.count >= (fast ? 4 : 3)) this.rest(0.7); }
         break;
       case 'missiles':
         if (this.shotT <= 0) {
@@ -725,7 +729,7 @@ class Gunship extends Boss {
           game.fireEnemyBullet(this.x + this.side * 44, this.y + 4, Math.PI / 2 + this.side * 0.9, 66, { kind: 'missile', r: 4, homing: true, turn: 1.7, speed: 66 * K, life: 4.5, shootable: true });
           Sound.sfx('smart');
           this.shotT = 0.24;
-          if (++this.count >= (fast ? 6 : 4)) this.rest(1.1);
+          if (++this.count >= [3, 4, 6][ph - 1]) this.rest(0.9);
         }
         break;
       case 'drop':
@@ -773,7 +777,7 @@ class Gunship extends Boss {
 // ---------------------------------------------------------------------------
 class Argent extends Boss {
   constructor() {
-    super(ARENA.cx, ARENA.y0 + 72, { hp: 490, r: 24, sh: 26, score: 25000, shards: 0, sprite: 'argent', colors: ['#e8e8ff', '#9aa6c8', '#ff3344', '#29f0ff'] }, 'ARGENT', 'argent');
+    super(ARENA.cx, ARENA.y0 + 72, { hp: 445, r: 24, sh: 26, score: 25000, shards: 0, sprite: 'argent', colors: ['#e8e8ff', '#9aa6c8', '#ff3344', '#29f0ff'] }, 'ARGENT', 'argent');
     this.cycles = {
       1: ['lattice', 'spiral', 'teleport', 'vote', 'lattice', 'summon'],
       2: ['beams', 'lattice', 'teleport', 'vote', 'spiral', 'summon'],
@@ -819,7 +823,7 @@ class Argent extends Boss {
         }
         break;
       case 'lattice':
-        if (this.shotT <= 0) { this.lattice(game, this.count); this.shotT = ph === 3 ? 0.95 : 1.15; if (++this.count >= 4) this.rest(1.2); }
+        if (this.shotT <= 0) { this.lattice(game, this.count); this.shotT = ph === 3 ? 0.95 : 1.15; if (++this.count >= (ph === 1 ? 4 : 5)) this.rest(1); }
         break;
       case 'vote': // the board votes: three of the four quarters are "restructured"
         if (this.shotT <= 0) {
@@ -827,12 +831,12 @@ class Argent extends Boss {
           for (let i = 0; i < 4; i++) if (i !== safe) game.zones.push({ x: ARENA.x0 + (i % 2) * hw, y: ARENA.y0 + (i > 1 ? hh : 0), w: hw, h: hh, t: ph === 3 ? 1.3 : 1.6, max: ph === 3 ? 1.3 : 1.6, color: '#ff3344', label: 'DENIED' });
           Sound.sfx('alarm');
           this.shotT = ph === 3 ? 1.7 : 2.1;
-          if (++this.count >= (ph === 1 ? 2 : 3)) this.rest(2);
-        }
+          if (++this.count >= (ph === 1 ? 2 : 3)) this.rest(1.7);
+        } else if (ph >= 2 && (this.voteT = (this.voteT || 0) - dt) <= 0) { this.voteT = 0.8; this.fan(game, this.x, this.y, 5, 0.9, 74, { color: '#e8e8ff' }); Sound.sfx('enemyShot'); } // objections are answered with gunfire
         break;
       case 'spiral':
         if (this.shotT <= 0) {
-          const arms = ph === 3 ? 5 : 4;
+          const arms = ph === 1 ? 4 : 5;
           for (let k = 0; k < arms; k++) game.fireEnemyBullet(this.x, this.y, this.spin + (k / arms) * TAU, 58, { color: k % 2 ? '#ff3344' : '#e8e8ff' });
           this.spin += 0.19 * this.spinDir;
           this.shotT = 0.1;
@@ -846,12 +850,12 @@ class Argent extends Boss {
           for (let i = 0; i < 20; i++) { x = rand(ARENA.x0 + 50, ARENA.x1 - 50); y = rand(ARENA.y0 + 50, ARENA.y1 - 90); if (dist(x, y, p.x, p.y) > 125) break; }
           game.derez(this.x, this.y, SPR.argent[0], 0.6);
           this.x = x; this.y = y; this.blink = 0.25;
-          this.ring(game, ph === 3 ? 22 : 18, 55, rand(0, TAU), { color: '#ff3344' });
+          this.ring(game, 18 + ph * 2, 55, rand(0, TAU), { color: '#ff3344' });
           this.fan(game, this.x, this.y, 3, 0.4, 90, { color: '#e8e8ff' });
           Sound.sfx('glitch');
           game.glitchT = Math.max(game.glitchT, 0.1);
           this.shotT = 0.85;
-          if (++this.count >= 3) this.rest(0.9);
+          if (++this.count >= (ph === 1 ? 3 : 4)) this.rest(0.8);
         }
         break;
       case 'summon':
